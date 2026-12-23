@@ -1,0 +1,260 @@
+import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import { ADMIN, login, loginAsAdmin, resetLoginAttempts } from "./helpers";
+
+test.beforeEach(async () => {
+  await resetLoginAttempts();
+});
+
+test.describe("احراز هویت و امنیت", () => {
+  test("کاربر ناشناس به همه صفحات پنل به صفحه ورود هدایت می‌شود", async ({ page }) => {
+    for (const path of ["/admin", "/admin/dashboard", "/admin/news", "/admin/news/new", "/admin/logs", "/admin/profile"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/admin\/login/);
+    }
+  });
+
+  test("نشست خالی از API و بدون دسترسی به داده", async ({ request }) => {
+    const res = await request.get("/api/auth/session");
+    expect(await res.json()).toBeNull();
+  });
+
+  test("اعتبارسنجی سمت کاربر فرم ورود", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByRole("button", { name: "ورود به پنل" }).click();
+    await expect(page.getByText("نام کاربری یا ایمیل را وارد کنید.")).toBeVisible();
+    await expect(page.getByText("رمز عبور را وارد کنید.")).toBeVisible();
+  });
+
+  test("ورود ناموفق پیام خطا می‌دهد و ورود بدون ثبت‌نام عمومی", async ({ page }) => {
+    await login(page, ADMIN.username, "wrong-password-123");
+    await expect(page.getByRole("alert").filter({ hasText: "درست نیست" })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/login/);
+    // ثبت‌نام عمومی وجود ندارد: مسیر register هیچ فرم ثبت‌نامی نشان نمی‌دهد
+    await page.goto("/admin/register");
+    await expect(page).toHaveURL(/\/admin\/login/);
+    await expect(page.getByRole("button", { name: /ثبت‌نام|ایجاد حساب/ })).toHaveCount(0);
+  });
+
+  test("قفل شدن پس از ۵ تلاش ناموفق", async ({ page }) => {
+    for (let i = 0; i < 5; i++) {
+      await login(page, "lock-test@example.com", "wrong-password-123");
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+    }
+    await login(page, "lock-test@example.com", "wrong-password-123");
+    await expect(page.getByText("تعداد تلاش‌های ناموفق بیش از حد مجاز")).toBeVisible();
+  });
+
+  test("ورود با نام کاربری و با ایمیل، کوکی HttpOnly و خروج", async ({ page, context }) => {
+    await loginAsAdmin(page);
+    const cookies = await context.cookies();
+    const session = cookies.find((c) => c.name.includes("session-token"));
+    expect(session, "کوکی نشست").toBeTruthy();
+    expect(session!.httpOnly).toBe(true);
+    expect(session!.sameSite).toBe("Lax");
+
+    await page.getByRole("button", { name: "خروج از حساب" }).first().click();
+    await expect(page).toHaveURL(/\/admin\/login/);
+    await page.goto("/admin/news");
+    await expect(page).toHaveURL(/\/admin\/login/);
+
+    await login(page, ADMIN.email.toUpperCase());
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+  });
+});
+
+test.describe("پنل مدیریت: CRUD اخبار + لاگ", () => {
+  test("چرخه کامل: ایجاد پیش‌نویس، انتشار، نمایش در سایت، ویرایش، حذف نرم و ثبت لاگ", async ({ page }) => {
+    await loginAsAdmin(page);
+    const stamp = Date.now();
+    const title = `خبر آزمایشی ${stamp}`;
+    const edited = `خبر ویرایش‌شده ${stamp}`;
+
+    // اعتبارسنجی سمت کاربر
+    await page.goto("/admin/news/new");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "ایجاد خبر" }).click();
+    await expect(page.getByText("عنوان باید دست‌کم ۵ کاراکتر باشد.")).toBeVisible();
+    await expect(page.getByText("دسته‌بندی را انتخاب کنید.")).toBeVisible();
+
+    // ایجاد پیش‌نویس
+    await page.locator("#title").fill(title);
+    await expect(page.locator("#slug")).not.toHaveValue("");
+    await page.locator("#excerpt").fill("این یک خلاصه آزمایشی برای بررسی چرخه کامل مدیریت خبر است.");
+    await page.locator("#content").fill("این متن کامل آزمایشی است.\n\n## زیرعنوان\n- مورد اول\n- مورد دوم\n\nپاراگراف پایانی برای رسیدن به طول لازم متن خبر.");
+    await page.locator("#categoryId").selectOption({ label: "اطلاعیه" });
+    await page.getByRole("button", { name: "ایجاد خبر" }).click();
+    await expect(page).toHaveURL(/\/admin\/news$/);
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
+
+    // پیش‌نویس در سایت عمومی دیده نمی‌شود
+    const slug = await page.getByRole("link", { name: title }).locator("xpath=following-sibling::span").textContent();
+    const publicPath = slug!.trim();
+    expect((await page.goto(publicPath))?.status()).toBe(404);
+    await page.goto("/");
+    await expect(page.getByText(title)).toHaveCount(0);
+
+    // انتشار
+    await page.goto("/admin/news");
+    await page.getByRole("link", { name: title }).click();
+    await page.waitForLoadState("networkidle"); // صبر برای Hydration تا انتخاب‌ها بازنویسی نشوند
+    await page.locator("#status").selectOption("PUBLISHED");
+    await page.locator("input[type=checkbox]").check();
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/news$/);
+
+    // نمایش در صفحه اصلی (خبر ویژه) و جزئیات
+    await page.goto("/");
+    await expect(page.locator("#news").getByRole("heading", { name: title })).toBeVisible();
+    await page.locator("#news").getByRole("link", { name: title }).first().click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.getByRole("heading", { name: "زیرعنوان" })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "مورد اول" })).toBeVisible();
+
+    // ویرایش → بازتاب در سایت
+    await page.goto("/admin/news");
+    await page.getByRole("link", { name: title }).click();
+    await page.waitForLoadState("networkidle");
+    await page.locator("#title").fill(edited);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/news$/);
+    await page.goto("/");
+    await expect(page.locator("#news").getByText(edited).first()).toBeVisible();
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+
+    // جست‌وجو و فیلتر در پنل
+    await page.goto(`/admin/news?q=${encodeURIComponent(String(stamp))}&status=PUBLISHED`);
+    await expect(page.getByRole("link", { name: edited })).toBeVisible();
+
+    // حذف با مودال تأیید
+    await page.getByRole("button", { name: new RegExp(`حذف خبر «${edited}»`) }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("حذف نرم");
+    await dialog.getByRole("button", { name: "انصراف" }).click();
+    await expect(page.getByRole("link", { name: edited })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(`حذف خبر «${edited}»`) }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page.getByRole("link", { name: edited })).toHaveCount(0);
+
+    // از سایت عمومی برداشته می‌شود
+    await page.goto("/");
+    await expect(page.getByText(edited)).toHaveCount(0);
+    expect((await page.goto(publicPath))?.status()).toBe(404);
+
+    // لاگ‌ها: ایجاد، ویرایش، حذف
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    await expect(rows.filter({ hasText: `حذف (نرم) خبر «${edited}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `ویرایش خبر «${edited}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `ایجاد خبر «${title}»` })).toHaveCount(1);
+
+    // فیلتر نوع و جزئیات تفاوت
+    await page.locator("#action").selectOption("UPDATE");
+    await page.getByRole("button", { name: "اعمال فیلتر" }).click();
+    await expect(page).toHaveURL(/action=UPDATE/);
+    const updateRow = page.locator("tbody tr").filter({ hasText: `ویرایش خبر «${edited}»` });
+    await updateRow.getByRole("button", { name: "جزئیات" }).click();
+    const modal = page.getByRole("dialog");
+    await expect(modal.getByRole("row").filter({ hasText: "عنوان" })).toContainText(title);
+    await expect(modal.getByRole("row").filter({ hasText: "عنوان" })).toContainText(edited);
+  });
+
+  test("لاگ‌ها با کاربر Runtime در سطح دیتابیس غیرقابل ویرایش و حذف‌اند", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const log = await prisma.auditLog.findFirst({ orderBy: { createdAt: "desc" } });
+      expect(log, "حداقل یک لاگ برای آزمون لازم است").toBeTruthy();
+      await expect(
+        prisma.auditLog.update({ where: { id: log!.id }, data: { description: "x" } }),
+      ).rejects.toThrow(/not authorized|Command failed|P2010/i);
+      await expect(prisma.auditLog.delete({ where: { id: log!.id } })).rejects.toThrow(
+        /not authorized|Command failed|P2010/i,
+      );
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  test("داشبورد آمار واقعی نشان می‌دهد", async ({ page }) => {
+    await loginAsAdmin(page);
+    await expect(page.getByText("کل اخبار")).toBeVisible();
+    await expect(page.getByText("آخرین تغییرات ثبت‌شده")).toBeVisible();
+    await expect(page.locator("section").filter({ hasText: "آخرین تغییرات ثبت‌شده" }).locator("li").first()).toBeVisible();
+  });
+});
+
+test.describe("پروفایل مدیر", () => {
+  test("اعتبارسنجی، رمز فعلی اشتباه، تکراری نبودن و تغییر رمز با ابطال نشست", async ({ page, browser }) => {
+    test.skip(!ADMIN.password, "ADMIN_PASSWORD تنظیم نشده است");
+    await loginAsAdmin(page);
+    await page.goto("/admin/profile");
+
+    // اعتبارسنجی کلاینت
+    await page.locator("#username").fill("a!");
+    await page.locator("#newPassword").fill("short");
+    await page.locator("#confirmPassword").fill("other");
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page.getByText("نام کاربری باید دست‌کم ۳ کاراکتر باشد.")).toBeVisible();
+    await expect(page.getByText("رمز عبور باید دست‌کم ۱۰ کاراکتر باشد.")).toBeVisible();
+    await expect(page.getByText("برای تأیید تغییرات، رمز عبور فعلی را وارد کنید.")).toBeVisible();
+    await expect(page.getByText("تکرار رمز عبور با رمز جدید یکسان نیست.")).toBeVisible();
+
+    // رمز فعلی اشتباه (سمت سرور)، مقادیر فرم حفظ می‌شود
+    await page.locator("#username").fill(ADMIN.username);
+    await page.locator("#newPassword").fill("");
+    await page.locator("#confirmPassword").fill("");
+    await page.locator("#currentPassword").fill("not-the-password-1");
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page.getByText("رمز عبور فعلی درست نیست.")).toBeVisible();
+    await expect(page.locator("#username")).toHaveValue(ADMIN.username);
+
+    // تغییر ایمیل
+    const newEmail = `changed-${Date.now()}@example.com`;
+    await page.locator("#email").fill(newEmail);
+    await page.locator("#currentPassword").fill(ADMIN.password);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "ذخیره شد" }).first()).toBeVisible();
+    await page.reload();
+    await expect(page.locator("#email")).toHaveValue(newEmail);
+
+    // بازگرداندن ایمیل
+    await page.locator("#email").fill(ADMIN.email);
+    await page.locator("#currentPassword").fill(ADMIN.password);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "ذخیره شد" }).first()).toBeVisible();
+
+    // نشست دوم باید با تغییر رمز باطل شود
+    const ctx2 = await browser.newContext();
+    const page2 = await ctx2.newPage();
+    await loginAsAdmin(page2);
+
+    const tempPassword = `Temp-${Date.now()}-pass9`;
+    await page.reload();
+    await page.locator("#newPassword").fill(tempPassword);
+    await page.locator("#confirmPassword").fill(tempPassword);
+    await page.locator("#currentPassword").fill(ADMIN.password);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/login\?changed=1/);
+    await expect(page.getByText("رمز عبور تغییر کرد")).toBeVisible();
+
+    await page2.goto("/admin/news");
+    await expect(page2).toHaveURL(/\/admin\/login/);
+    await ctx2.close();
+
+    // رمز قدیمی دیگر کار نمی‌کند؛ رمز جدید کار می‌کند
+    await login(page, ADMIN.username, ADMIN.password);
+    await expect(page.getByRole("alert").filter({ hasText: "درست نیست" })).toBeVisible();
+    await login(page, ADMIN.username, tempPassword);
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+
+    // بازگرداندن رمز اصلی
+    await page.goto("/admin/profile");
+    await page.locator("#newPassword").fill(ADMIN.password);
+    await page.locator("#confirmPassword").fill(ADMIN.password);
+    await page.locator("#currentPassword").fill(tempPassword);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/login\?changed=1/);
+    await login(page);
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+  });
+});

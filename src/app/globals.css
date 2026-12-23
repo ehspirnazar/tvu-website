@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ───────── توکن‌های هویت بصری: «نقشه فنی» ─────────
+   کاغذ سرد، مرکب نفتی، فیروزه‌ای برای عمل، کهربایی فقط برای نکته‌های مهم. */
+:root {
+  --paper: #f1f5f6;
+  --surface: #ffffff;
+  --sunken: #e6eef0;
+  --ink: #0a2233;
+  --ink-soft: #3f5768;
+  --line: #c9d8de;
+  --brand: #0b3b57;
+  --brand-fg: #ffffff;
+  --teal: #0a6c75;
+  --teal-soft: #d8eef0;
+  --amber: #e9a21a;
+  --amber-ink: #5c3d00;
+  --ring: #0e8a94;
+  --danger: #b42318;
+  --danger-soft: #fdeceb;
+  --success: #12643f;
+  --success-soft: #e3f4ec;
+  --console: #0a2233;
+  --console-fg: #e7f0f3;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #07131b;
+  --surface: #0d2230;
+  --sunken: #0a1b26;
+  --ink: #e7f0f3;
+  --ink-soft: #a3b9c4;
+  --line: #234352;
+  --brand: #4dc3cb;
+  --brand-fg: #06202a;
+  --teal: #62d0d8;
+  --teal-soft: #11323c;
+  --amber: #f2b53d;
+  --amber-ink: #f6d58b;
+  --ring: #4dc3cb;
+  --danger: #ff9a90;
+  --danger-soft: #3a1714;
+  --success: #6fd9a5;
+  --success-soft: #0f2f22;
+  --console: #050e14;
+  --console-fg: #e7f0f3;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-vazir), "Vazirmatn", system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-console: var(--console);
+  --color-console-fg: var(--console-fg);
+  --radius-card: 14px;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.85;
+    font-feature-settings: "ss01" 0;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--amber);
+    color: #0a2233;
+  }
+  /* متن‌های لاتین، آدرس و کد داخل متن فارسی */
+  [dir="ltr"],
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: left;
+  }
+  bdi,
+  code {
+    unicode-bidi: isolate;
+  }
+}
+
+@layer utilities {
+  /* شبکه کاغذ نقشه‌کشی */
+  .bg-blueprint {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .bg-blueprint-fine {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--console-fg) 9%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--console-fg) 9%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .container-page {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 1024px) {
+    .container-page {
+      padding-inline: 2rem;
+    }
+  }
+}
+
+/* انیمیشن فقط در پاسخ به عمل کاربر یا برای نمایش وضعیت */
+@keyframes skeleton {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.skeleton {
+  background: var(--sunken);
+  border-radius: 8px;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+dialog::backdrop {
+  background: rgb(5 19 27 / 0.6);
+  backdrop-filter: blur(2px);
+}

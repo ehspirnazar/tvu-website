@@ -41,7 +41,7 @@
 
 ## commit checkpoint فاز ۳
 
-- هش: (در `docs/implementation-progress.md` پس از commit ثبت می‌شود)
+- هش: `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
 
 ## تصمیم‌های معماری (برای بازبینی)
 

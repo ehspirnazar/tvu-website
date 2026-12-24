@@ -5,10 +5,10 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 3 — بازنشانی داشبورد مدیریت (آستانه: committing checkpoint فازهای ۱–۲)
+- **فاز فعلی:** Phase 3 ✅ تکمیل — فاز بعدی: Phase 4 (مدیریت کاربران/نقش‌ها/مجوزها)
 - **شاخه:** `main`
-- **HEAD قبل از checkpoint:** `62f5ca8` (ADD: project published v1.0.0)
-- **checkpoint فازهای ۱–۲:** (هش بعد از commit در پایین ثبت می‌شود)
+- **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
+- **checkpoint فاز ۳:** (هش بعد از commit در پایین ثبت می‌شود)
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -25,16 +25,18 @@
 - بازنشانی هدر/فوتر/هیرو/اخبار/حوزه‌ها/خدمات + 404/500/loading + رفع overflow موقت 360px
 - راستی‌آزمایی (انجام‌شده در Phase 2): typecheck ✅، lint ✅، `npm test` ✅ (۱۰ فایل / ۸۰ تست)، `npm run build` ✅، `npm run test:e2e` ✅ (۳۱ تست) با `PLAYWRIGHT_CHROMIUM_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe"`
 
-## فاز ۳ — بازنشانی داشبورد مدیریت ⏳ در حال انجام
+## فاز ۳ — بازنشانی داشبورد مدیریت ✅ تکمیل و راستی‌آزمایی‌شده
 
-**انجام‌شده:** بررسی کامل وضعیت فعلی پنل (layout, sidebar, dashboard, news, logs, profile, login).
-**باقی‌مانده:**
-1. commit checkpoint فازهای ۱–۲ (پس از تایید تست‌ها)
-2. سایدبار بازنشانی: منوی جمع‌شونده + آیتم‌های ناوبری فازهای آینده (اطلاعیه‌ها، رویدادها، دسته‌های آموزشی، لینک‌های سریع، کتابخانه مدیا، نمای سایت، کاربران و نقش‌ها، اعلان‌ها، تنظیمات) به‌صورت placeholder/غیرفعال
-3. هدر پنل: breadcrumbs + منوی پروفایل + ورودی اعلان‌ها + کنترل تم + منوی موبایل
-4. صفحه placeholder برای ماژول‌های آینده (به‌وضوح «به‌زودی»)
-5. بهبود overview با داده واقعی DB (آمار واقعی نگه داشته شود)
-6. حفظ CRUD/auth فعلی و تست‌های E2E (نام‌های قابل‌دسترس: «خبر جدید»، «ایجاد خبر»، «ذخیره تغییرات»، «کل اخبار»، «آخرین تغییرات ثبت‌شده» …)
+**انجام‌شده:**
+- `src/components/admin/panel-nav.ts` — ناوبری گروه‌بندی‌شده؛ آیتم‌های ماژول آینده با فلگ `placeholder` («به‌زودی») + `breadcrumbLabel`.
+- `src/components/admin/admin-shell.tsx` — ستون کناری دسکتاپ جمع‌شونده (w-64↔w-16)، نوار بالا چسبان با مسیر‌نما + ورودی اعلان‌ها + ThemeToggle + منوی حساب (Esc/کلیک‌بیرون)، کشوی موبایل (dialog «منوی پنل» — سازگار با E2E).
+- `src/components/admin/coming-soon.tsx` + ۹ صفحه placeholder: `announcements`, `events`, `categories`, `quick-links`, `media`, `appearance`, `users`, `notifications`, `settings` — همگی `requireAdmin` و متن صادقانه «به‌زودی» (بدون داده/عملیات).
+- `layout.tsx` پنل → `AdminShell`؛ فرم خروج (Server Action) حفظ شد.
+- صفحه مدیریت اخبار: فیلتر هر چهار وضعیت (`DRAFT/PENDING_REVIEW/PUBLISHED/REJECTED`) + بج وضعیت دقیق.
+- `admin-sidebar.tsx` حذف شد (جایگزین شد؛ بدون ارجاع باقی‌مانده).
+- داشبورد/لاگ/پروفایل/ورود با برچسب‌های E2E دست‌نخورده («کل اخبار»، «آخرین تغییرات ثبت‌شده»، «خبر جدید»، «خروج از حساب»، «باز کردن منو»، «گزارش فعالیت‌ها»).
+
+**راستی‌آزمایی:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۰ فایل/۸۰ تست) · `npm run build` ✅ (۹ مسیر جدید ثبت شدند) · `npm run test:e2e` ✅ (۳۱ تست، ۳۹.۸ ثانیه، با `PLAYWRIGHT_CHROMIUM_PATH`).
 
 ## فاز ۴ — مدیریت کاربران، نقش‌ها و مجوزها ⏳ شروع‌نشده
 
@@ -76,3 +78,6 @@
 |---|---|---|
 | ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint (پیش از checkpoint فاز ۱–۲) | ✅ هر دو بدون خطا |
 | ۲۰۲۶‑۱۲‑۲۵ | ایجاد `docs/project-architecture.md` و این سند | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | checkpoint فازهای ۱–۲ → commit `b542e43` | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | پیاده‌سازی Phase 3 (shell + placeholders + فیلتر وضعیت اخبار) | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۰) + `build` + `test:e2e` (۳۱) پس از Phase 3 | ✅ همه سبز |

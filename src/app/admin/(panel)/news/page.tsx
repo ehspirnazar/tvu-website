@@ -10,16 +10,23 @@ import { requireAdmin } from "@/lib/auth/session";
 import { ADMIN_PAGE_SIZE, listAdminNews } from "@/services/admin-news.service";
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
-import type { NewsStatus } from "@/models/enums";
+import { NEWS_STATUSES, type NewsStatus } from "@/models/enums";
 
 export const metadata: Metadata = { title: "مدیریت اخبار" };
+
+const STATUS_META: Record<NewsStatus, { label: string; tone: "success" | "amber" | "teal" | "danger" }> = {
+  DRAFT: { label: "پیش‌نویس", tone: "amber" },
+  PENDING_REVIEW: { label: "در انتظار بررسی", tone: "teal" },
+  PUBLISHED: { label: "منتشرشده", tone: "success" },
+  REJECTED: { label: "رد شده", tone: "danger" },
+};
 
 export default async function AdminNewsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin();
   const sp = await searchParams;
   const q = first(sp.q)?.trim().slice(0, 100) || undefined;
   const rawStatus = first(sp.status);
-  const status: NewsStatus | undefined = rawStatus === "DRAFT" || rawStatus === "PUBLISHED" ? rawStatus : undefined;
+  const status: NewsStatus | undefined = NEWS_STATUSES.find((s) => s === rawStatus);
   const page = parsePage(sp.page);
   const { items, total } = await listAdminNews({ q, status, page });
   const totalPages = pageCount(total, ADMIN_PAGE_SIZE);
@@ -38,8 +45,9 @@ export default async function AdminNewsPage({ searchParams }: { searchParams: Pr
         <label htmlFor="status" className="sr-only">وضعیت</label>
         <select id="status" name="status" defaultValue={status ?? ""} className="h-11 rounded-lg border border-line bg-surface px-3 focus:border-ring focus:outline-none">
           <option value="">همه وضعیت‌ها</option>
-          <option value="PUBLISHED">منتشرشده</option>
-          <option value="DRAFT">پیش‌نویس</option>
+          {NEWS_STATUSES.map((s) => (
+            <option key={s} value={s}>{STATUS_META[s].label}</option>
+          ))}
         </select>
         <Button type="submit"><Search className="size-4" aria-hidden="true" />اعمال</Button>
         {(q || status) && <ButtonLink href="/admin/news" variant="ghost">پاک کردن</ButtonLink>}
@@ -74,7 +82,7 @@ export default async function AdminNewsPage({ searchParams }: { searchParams: Pr
                   <td className="px-4 py-3.5"><Badge>{n.category.name}</Badge></td>
                   <td className="px-4 py-3.5">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <Badge tone={n.status === "PUBLISHED" ? "success" : "amber"}>{n.status === "PUBLISHED" ? "منتشرشده" : "پیش‌نویس"}</Badge>
+                      <Badge tone={STATUS_META[n.status].tone}>{STATUS_META[n.status].label}</Badge>
                       {n.isFeatured && <span title="خبر ویژه"><Star className="size-4 fill-amber text-amber" aria-label="خبر ویژه" /></span>}
                     </span>
                   </td>

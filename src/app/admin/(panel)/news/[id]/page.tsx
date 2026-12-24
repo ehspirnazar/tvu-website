@@ -37,7 +37,8 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
           image: news.image ?? "",
           publisher: news.publisher,
           categoryId: news.categoryId,
-          status: news.status,
+          // فرم فعلی تنها دو وضعیت DRAFT/PUBLISHED را پشتیبانی می‌کند؛ وضعیت‌های گردش‌کار در فاز بعد UI می‌گیرند.
+          status: news.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
           isFeatured: news.isFeatured,
         }}
       />

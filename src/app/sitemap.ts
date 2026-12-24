@@ -1,20 +1,27 @@
 import type { MetadataRoute } from "next";
-import { prisma } from "@/lib/db/prisma";
+import { isDemoMode } from "@/lib/env";
+import { connectDB } from "@/lib/db/mongoose";
+import { News } from "@/models";
 import { FIELDS } from "@/content/fields";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const news = await prisma.news.findMany({
-    where: { status: "PUBLISHED", deletedAt: null, publishedAt: { lte: new Date() } },
-    select: { slug: true, updatedAt: true },
-    orderBy: { publishedAt: "desc" },
-  });
-  return [
+  const staticEntries: MetadataRoute.Sitemap = [
     { url: base, changeFrequency: "daily", priority: 1 },
     { url: `${base}/news`, changeFrequency: "daily", priority: 0.8 },
     ...FIELDS.map((f) => ({ url: `${base}/fields/${f.slug}`, priority: 0.5 })),
+  ];
+  // در حالت demo هیچ اتصال دیتابیسی برقرار نمی‌شود؛ نقشه سایت فقط مسیرهای ثابت را دارد.
+  if (isDemoMode()) return staticEntries;
+  await connectDB();
+  const news = await News.find({ status: "PUBLISHED", deletedAt: null, publishedAt: { $lte: new Date() } })
+    .select("slug updatedAt")
+    .sort({ publishedAt: -1 })
+    .lean<Array<{ slug: string; updatedAt: Date }>>();
+  return [
+    ...staticEntries,
     ...news.map((n) => ({ url: `${base}/news/${encodeURIComponent(n.slug)}`, lastModified: n.updatedAt, priority: 0.7 })),
   ];
 }

@@ -1,37 +1,18 @@
 /**
- * Seed قابل تکرار: حساب مدیر از متغیرهای محیطی ساخته می‌شود (در صورت وجود، دست‌نخورده می‌ماند)،
- * دسته‌ها و اخبار نمونه فقط در صورت نبود ساخته می‌شوند.
- * هشدار: اخبار زیر «داده نمونه» هستند و از منبع رسمی دانشگاه نیستند.
+ * Seed قابل تکرار و ایمن:
+ * - مدیر ارشد اولیه را در صورت نبود (با همان منطق setup) می‌سازد؛ در صورت وجود دست نمی‌زند.
+ * - دسته‌ها، تنظیمات سایت و اخبار نمونه فقط در صورت نبود ساخته می‌شوند.
+ * - هشدار: اخبار زیر «داده نمونه» هستند و از منبع رسمی دانشگاه نیستند.
  */
-import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
-import { z } from "zod";
-import { hashPassword } from "../src/lib/auth/password-core";
-import { passwordRule } from "../src/lib/validations/common";
-import { emailRule, usernameRule } from "../src/lib/validations/profile";
-
-const env = z
-  .object({
-    DATABASE_URL: z.string().min(1, "DATABASE_URL تنظیم نشده است."),
-    ADMIN_USERNAME: usernameRule,
-    ADMIN_EMAIL: emailRule,
-    ADMIN_PASSWORD: passwordRule,
-  })
-  .safeParse(process.env);
-
-if (!env.success) {
-  console.error("✖ متغیرهای محیطی Seed نامعتبر هستند:");
-  for (const issue of env.error.issues) console.error(`  - ${issue.path.join(".")}: ${issue.message}`);
-  process.exit(1);
-}
-
-// Seed به ساخت Collection/Index و نوشتن AuditLog نیاز دارد؛ در صورت تنظیم، از کاربر Migrator استفاده می‌کند.
-const databaseUrl = process.env.MONGODB_MIGRATOR_URL || env.data.DATABASE_URL;
-if (!/^mongodb(\+srv)?:\/\//.test(databaseUrl)) {
-  console.error("✖ DATABASE_URL یا MONGODB_MIGRATOR_URL باید یک نشانی معتبر MongoDB باشد.");
-  process.exit(1);
-}
-const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+import { Types } from "mongoose";
+import { loadProjectEnv, getValidatedMongoUri } from "./lib/load-env";
+import { connectScriptDb, disconnectScriptDb } from "./lib/db";
+import { ensureScriptIndexes } from "./lib/indexes";
+import { ensurePrimarySuperAdmin } from "./lib/bootstrap-admin";
+import { ensureSiteSettings } from "./lib/site-settings";
+import { beginScriptAudit, commitScriptAudit, failScriptAudit } from "./lib/audit";
+import { News, NewsCategory } from "../src/models";
+import { getAppMode, EnvError } from "../src/lib/env";
 
 const NOTE = "این خبر نمونه برای نمایش اولیه پروژه است و از منبع رسمی دانشگاه نیست؛ از پنل مدیریت آن را ویرایش یا حذف کنید.";
 const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 3600_000);
@@ -132,88 +113,95 @@ const news = [
   },
 ];
 
-async function main() {
-  const { ADMIN_USERNAME, ADMIN_EMAIL, ADMIN_PASSWORD } = env.data!;
-  const username = ADMIN_USERNAME.toLowerCase();
-
-  let admin = await prisma.adminUser.findFirst({ where: { OR: [{ username }, { email: ADMIN_EMAIL }] } });
-  if (admin) {
-    console.log(`• حساب مدیر «${admin.username}» از قبل وجود دارد؛ تغییری داده نشد.`);
-  } else {
-    const passwordHash = await hashPassword(ADMIN_PASSWORD);
-    admin = await prisma.$transaction(async (tx) => {
-      const created = await tx.adminUser.create({
-        data: { username, email: ADMIN_EMAIL, passwordHash, role: "ADMIN" },
-      });
-      await tx.auditLog.create({
-        data: {
-          actorId: created.id,
-          action: "CREATE",
-          entityType: "AdminUser",
-          entityId: created.id,
-          description: "ساخت حساب مدیر اولیه توسط Seed",
-          afterData: { username: created.username, email: created.email },
-        },
-      });
-      return created;
-    });
-    console.log(`✔ حساب مدیر «${username}» ساخته شد.`);
+async function main(): Promise<void> {
+  loadProjectEnv();
+  if (getAppMode() === "demo") throw new Error("Seed در حالت demo اجرا نمی‌شود.");
+  let uri: string;
+  try {
+    uri = getValidatedMongoUri();
+  } catch (err) {
+    throw new Error(err instanceof EnvError ? err.message : "MONGODB_URI نامعتبر است.");
   }
 
-  const catIds = new Map<string, string>();
-  for (const c of categories) {
-    const row = await prisma.category.upsert({ where: { slug: c.slug }, create: c, update: {} });
-    catIds.set(c.slug, row.id);
-  }
-  console.log(`✔ ${categories.length} دسته‌بندی آماده است.`);
+  await connectScriptDb(uri);
+  try {
+    await ensureScriptIndexes();
 
-  // در MongoDB فیلد null ذخیره‌نشده با فیلتر { deletedAt: null } تطبیق نمی‌کند؛ داده‌های قدیمی را همگام می‌کنیم.
-  const normalized = await prisma.news.updateMany({
-    where: { deletedAt: { isSet: false } },
-    data: { deletedAt: null },
-  });
-  if (normalized.count > 0) console.log(`• فیلد deletedAt برای ${normalized.count} خبر قدیمی تنظیم شد.`);
+    const admin = await ensurePrimarySuperAdmin({ interactive: false });
+    console.log(
+      admin.created
+        ? `✔ حساب مدیر ارشد «${admin.username}» ساخته شد.`
+        : `• حساب مدیر ارشد «${admin.username}» از قبل وجود دارد؛ تغییری داده نشد.`,
+    );
+    const adminId = new Types.ObjectId(admin.id);
 
-  let created = 0;
-  for (const n of news) {
-    if (await prisma.news.findUnique({ where: { slug: n.slug } })) continue;
-    await prisma.$transaction(async (tx) => {
-      const row = await tx.news.create({
-        data: {
+    await ensureSiteSettings();
+    console.log("✔ تنظیمات پیش‌فرض سایت آماده است.");
+
+    const categoryIds = new Map<string, Types.ObjectId>();
+    for (const c of categories) {
+      await NewsCategory.updateOne(
+        { slug: c.slug },
+        { $setOnInsert: { name: c.name, slug: c.slug, description: null, order: 0, isActive: true } },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+      const row = await NewsCategory.findOne({ slug: c.slug }).select("_id").lean<{ _id: Types.ObjectId } | null>();
+      if (!row) throw new Error(`دسته‌بندی «${c.slug}» ساخته نشد.`);
+      categoryIds.set(c.slug, row._id);
+    }
+    console.log(`✔ ${categories.length} دسته‌بندی آماده است.`);
+
+    let created = 0;
+    for (const n of news) {
+      if (await News.exists({ slug: n.slug })) continue;
+      const content = n.body.join("\n\n");
+      const publishedAt = daysAgo(n.ago);
+      const categoryId = categoryIds.get(n.category);
+      if (!categoryId) throw new Error(`دسته‌بندی «${n.category}» یافت نشد.`);
+      const newsId = new Types.ObjectId();
+      const audit = await beginScriptAudit({
+        actorId: adminId,
+        action: "CREATE",
+        entityType: "News",
+        entityId: newsId,
+        description: `ایجاد خبر نمونه «${n.title}» توسط Seed`,
+        after: { title: n.title, slug: n.slug, status: "PUBLISHED" },
+      });
+      try {
+        await News.create({
+          _id: newsId,
           title: n.title,
           slug: n.slug,
           excerpt: n.excerpt,
-          content: n.body.join("\n\n"),
+          content,
+          contentText: content,
+          contentFormat: "plain",
           image: n.image,
           publisher: "داده نمونه — غیررسمی",
           status: "PUBLISHED",
           isFeatured: n.isFeatured,
-          publishedAt: daysAgo(n.ago),
+          publishedAt,
           deletedAt: null,
-          categoryId: catIds.get(n.category)!,
-          createdById: admin.id,
-          updatedById: admin.id,
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          actorId: admin.id,
-          action: "CREATE",
-          entityType: "News",
-          entityId: row.id,
-          description: `ایجاد خبر نمونه «${row.title}» توسط Seed`,
-          afterData: { title: row.title, slug: row.slug, status: row.status },
-        },
-      });
-    });
-    created++;
+          categoryId,
+          authorId: adminId,
+          updatedById: adminId,
+          lastAuditId: audit.auditId,
+          appliedAuditIds: [audit.auditId],
+        });
+        await commitScriptAudit(audit.auditId);
+      } catch (err) {
+        await failScriptAudit(audit.auditId, err);
+        throw err;
+      }
+      created++;
+    }
+    console.log(`✔ ${created} خبر نمونه ساخته شد (${news.length - created} مورد از قبل وجود داشت).`);
+  } finally {
+    await disconnectScriptDb();
   }
-  console.log(`✔ ${created} خبر نمونه ساخته شد (${news.length - created} مورد از قبل وجود داشت).`);
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+main().catch((err) => {
+  console.error("✖ Seed ناموفق بود:", err instanceof Error ? err.message : err);
+  process.exitCode = 1;
+});

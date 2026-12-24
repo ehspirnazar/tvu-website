@@ -2,51 +2,71 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ───────── توکن‌های هویت بصری: «نقشه فنی» ─────────
-   کاغذ سرد، مرکب نفتی، فیروزه‌ای برای عمل، کهربایی فقط برای نکته‌های مهم. */
+/* ───────── هویت بصری: «دانشگاهی رسمی، مدرن و کم‌گو» ─────────
+   کاغذ گرم، سرمه‌ای دانشگاهی، سبزآبی برای پیوند و طلایی برای نشانه‌های مهم. */
 :root {
-  --paper: #f1f5f6;
-  --surface: #ffffff;
-  --sunken: #e6eef0;
-  --ink: #0a2233;
-  --ink-soft: #3f5768;
-  --line: #c9d8de;
-  --brand: #0b3b57;
-  --brand-fg: #ffffff;
-  --teal: #0a6c75;
-  --teal-soft: #d8eef0;
-  --amber: #e9a21a;
-  --amber-ink: #5c3d00;
-  --ring: #0e8a94;
+  --paper: #f4f1e9;
+  --surface: #fffdf8;
+  --sunken: #eae5da;
+  --ink: #132a3a;
+  --ink-soft: #526571;
+  --line: #d4cdbf;
+  --line-strong: #b9b1a0;
+  --brand: #123b54;
+  --brand-fg: #fffdf8;
+  --teal: #0d6b66;
+  --teal-soft: #dcece8;
+  --amber: #b08333;
+  --amber-ink: #5d4313;
+  --amber-contrast: #0b1a24;
+  --ring: #0d6b66;
   --danger: #b42318;
   --danger-soft: #fdeceb;
   --success: #12643f;
   --success-soft: #e3f4ec;
-  --console: #0a2233;
-  --console-fg: #e7f0f3;
+  --console: #0c293a;
+  --console-fg: #f3f0e7;
+  --console-accent: #7ed4cb;
+  --console-gold: #e0b768;
+  --seal: #123b54;
+  --seal-fg: #f7f2e6;
+  --seal-sun: #c2913d;
+  --shadow-xs: 0 1px 2px rgb(19 42 58 / 0.06);
+  --shadow-card: 0 1px 2px rgb(19 42 58 / 0.04), 0 18px 38px -30px rgb(19 42 58 / 0.34);
+  --shadow-lift: 0 22px 48px -28px rgb(19 42 58 / 0.38);
   color-scheme: light;
 }
 
 .dark {
   --paper: #07131b;
-  --surface: #0d2230;
-  --sunken: #0a1b26;
-  --ink: #e7f0f3;
-  --ink-soft: #a3b9c4;
-  --line: #234352;
-  --brand: #4dc3cb;
+  --surface: #0e202b;
+  --sunken: #0a1a23;
+  --ink: #edf3f4;
+  --ink-soft: #a7bbc4;
+  --line: #243e4b;
+  --line-strong: #365462;
+  --brand: #7bb9cf;
   --brand-fg: #06202a;
-  --teal: #62d0d8;
-  --teal-soft: #11323c;
-  --amber: #f2b53d;
-  --amber-ink: #f6d58b;
-  --ring: #4dc3cb;
+  --teal: #6bc9bd;
+  --teal-soft: #0f302e;
+  --amber: #d8ad5f;
+  --amber-ink: #f0d39a;
+  --amber-contrast: #0b1a24;
+  --ring: #7bb9cf;
   --danger: #ff9a90;
   --danger-soft: #3a1714;
   --success: #6fd9a5;
   --success-soft: #0f2f22;
   --console: #050e14;
-  --console-fg: #e7f0f3;
+  --console-fg: #edf3f4;
+  --console-accent: #82d8cd;
+  --console-gold: #e3bf78;
+  --seal: #163c50;
+  --seal-fg: #f3efe4;
+  --seal-sun: #d8ad5f;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.22), 0 18px 38px -30px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 22px 48px -28px rgb(0 0 0 / 0.75);
   color-scheme: dark;
 }
 
@@ -58,12 +78,14 @@
   --color-ink: var(--ink);
   --color-soft: var(--ink-soft);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
   --color-amber: var(--amber);
   --color-amber-ink: var(--amber-ink);
+  --color-amber-contrast: var(--amber-contrast);
   --color-ring: var(--ring);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -71,13 +93,29 @@
   --color-success-soft: var(--success-soft);
   --color-console: var(--console);
   --color-console-fg: var(--console-fg);
-  --radius-card: 14px;
+  --color-console-accent: var(--console-accent);
+  --color-console-gold: var(--console-gold);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 30px;
+  --radius-card: 16px;
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
 }
 
 @layer base {
   html {
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 7.5rem;
     -webkit-text-size-adjust: 100%;
+  }
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-top: 5.5rem;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     html {
@@ -92,6 +130,12 @@
     font-feature-settings: "ss01" 0;
     overflow-wrap: anywhere;
   }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
@@ -99,7 +143,7 @@
   }
   ::selection {
     background: var(--amber);
-    color: #0a2233;
+    color: var(--amber-contrast);
   }
   /* متن‌های لاتین، آدرس و کد داخل متن فارسی */
   [dir="ltr"],
@@ -114,49 +158,199 @@
   }
 }
 
+@layer components {
+  /* مقیاس تایپوگرافی محدود و یکدست */
+  .type-display {
+    font-size: clamp(2.15rem, 4.6vw, 3.85rem);
+    line-height: 1.38;
+    font-weight: 900;
+    letter-spacing: -0.015em;
+  }
+  .type-h1 {
+    font-size: clamp(1.85rem, 3.2vw, 2.8rem);
+    line-height: 1.48;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+  }
+  .type-h2 {
+    font-size: clamp(1.55rem, 2.5vw, 2.2rem);
+    line-height: 1.5;
+    font-weight: 800;
+    letter-spacing: -0.005em;
+  }
+  .type-h3 {
+    font-size: 1.2rem;
+    line-height: 1.8;
+    font-weight: 800;
+  }
+  .type-lead {
+    font-size: clamp(1rem, 1.35vw, 1.125rem);
+    line-height: 2.05;
+    color: var(--ink-soft);
+  }
+  .type-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .type-eyebrow::before {
+    content: "";
+    width: 1.75rem;
+    height: 1px;
+    background: var(--amber);
+    flex: none;
+  }
+  .surface-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .field-control {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .field-control::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+  .field-control:hover {
+    border-color: var(--line-strong);
+  }
+  .field-control:focus {
+    border-color: var(--ring);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+  }
+  .skeleton {
+    background: var(--sunken);
+    border-radius: var(--radius-md);
+    animation: skeleton 1.5s ease-in-out infinite;
+  }
+}
+
 @layer utilities {
-  /* شبکه کاغذ نقشه‌کشی */
+  /* شبکه ظریف کاغذ نقشه‌کشی (میراث بصری نسخه ۱ برای سازگاری پنل) */
   .bg-blueprint {
     background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
-    background-size: 32px 32px;
+      linear-gradient(to right, color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px);
+    background-size: 36px 36px;
   }
   .bg-blueprint-fine {
     background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--console-fg) 9%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--console-fg) 9%, transparent) 1px, transparent 1px);
-    background-size: 24px 24px;
+      linear-gradient(to right, color-mix(in srgb, var(--console-fg) 8%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--console-fg) 8%, transparent) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
   .container-page {
     width: 100%;
-    max-width: 78rem;
+    max-width: 80rem;
     margin-inline: auto;
     padding-inline: 1.25rem;
   }
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.75rem;
+    }
+  }
   @media (min-width: 1024px) {
     .container-page {
-      padding-inline: 2rem;
+      padding-inline: 2.5rem;
+    }
+  }
+  .bg-hero-wash {
+    background-image:
+      radial-gradient(56rem 26rem at 88% -12%, color-mix(in srgb, var(--amber) 18%, transparent), transparent 70%),
+      radial-gradient(46rem 28rem at 4% 108%, color-mix(in srgb, var(--teal) 14%, transparent), transparent 70%);
+  }
+  .bg-console-wash {
+    background-image:
+      radial-gradient(48rem 22rem at 90% 0%, color-mix(in srgb, var(--console-gold) 14%, transparent), transparent 72%),
+      radial-gradient(46rem 26rem at 2% 100%, color-mix(in srgb, var(--console-accent) 14%, transparent), transparent 72%);
+  }
+  .bg-placeholder {
+    background-image: radial-gradient(24rem 16rem at 70% 20%, color-mix(in srgb, var(--teal) 16%, transparent), transparent 70%);
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--console-gold);
+  }
+}
+
+/* پنهان‌سازی اسکرول‌بار افقی در نوارهای دسته‌بندی موبایل بدون حذف امکان اسکرول */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ───────── حرکت کنترل‌شده ─────────
+   ظاهر محتوا هرگز به JavaScript وابسته نیست؛ تنها هنگام پشتیبانی مرورگر از
+   Scroll-driven Animations و در نبود «کاهش حرکت» یک ورود نرم فعال می‌شود. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-up {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 78%;
     }
   }
 }
 
-/* انیمیشن فقط در پاسخ به عمل کاربر یا برای نمایش وضعیت */
 @keyframes skeleton {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-.skeleton {
-  background: var(--sunken);
-  border-radius: 8px;
-  animation: skeleton 1.4s ease-in-out infinite;
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .skeleton {
+    animation: none;
+  }
+  .reveal-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .reveal-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 dialog::backdrop {
-  background: rgb(5 19 27 / 0.6);
+  background: rgb(5 19 27 / 0.62);
   backdrop-filter: blur(2px);
 }

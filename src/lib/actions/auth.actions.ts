@@ -4,15 +4,16 @@ import { headers } from "next/headers";
 import { AuthError } from "next-auth";
 import { auth, signIn, signOut, identifierKey, ipKey } from "@/lib/auth";
 import { isLocked } from "@/lib/auth/rate-limit";
-import { prisma } from "@/lib/db/prisma";
-import { writeAudit } from "@/lib/audit";
+import { connectDB } from "@/lib/db/mongoose";
+import { AdminUser } from "@/models";
+import { writeStandaloneAudit } from "@/lib/audit";
 import { loginSchema } from "@/lib/validations/auth";
 import { type ActionResult, zodFieldErrors } from "@/lib/validations/common";
 import { getClientIp } from "@/lib/utils/ip";
 
 const LOCKED_MESSAGE = "تعداد تلاش‌های ناموفق بیش از حد مجاز بود. حدود ۱۵ دقیقه بعد دوباره تلاش کنید.";
 
-export async function loginAction(input: unknown): Promise<ActionResult> {
+export async function loginAction(input: unknown): Promise<ActionResult<{ mustChangePassword: boolean }>> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error) };
   const { identifier, password } = parsed.data;
@@ -24,7 +25,12 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
 
   try {
     await signIn("credentials", { identifier, password, redirect: false });
-    return { ok: true };
+    await connectDB();
+    const normalized = identifier.trim().toLowerCase();
+    const user = await AdminUser.findOne({ $or: [{ username: normalized }, { email: normalized }] })
+      .select("mustChangePassword")
+      .lean<{ mustChangePassword?: boolean } | null>();
+    return { ok: true, data: { mustChangePassword: !!user?.mustChangePassword } };
   } catch (e) {
     if (e instanceof AuthError) {
       if ((await isLocked(identifierKey(identifier))) || (await isLocked(ipKey(ip)))) {
@@ -41,18 +47,17 @@ export async function logoutAction(): Promise<void> {
   const session = await auth();
   if (session?.user?.id) {
     const ip = getClientIp(await headers());
-    const actor = await prisma.adminUser.findUnique({ where: { id: session.user.id }, select: { id: true, username: true } });
+    await connectDB();
+    const actor = await AdminUser.findById(session.user.id).select("username").lean<{ _id: unknown; username: string } | null>();
     if (actor) {
-      await prisma.$transaction((tx) =>
-        writeAudit(tx, {
-          actorId: actor.id,
-          action: "LOGOUT",
-          entityType: "AdminUser",
-          entityId: actor.id,
-          description: `خروج مدیر «${actor.username}»`,
-          ipAddress: ip,
-        }),
-      );
+      await writeStandaloneAudit({
+        actorId: session.user.id,
+        action: "LOGOUT",
+        entityType: "AdminUser",
+        entityId: session.user.id,
+        description: `خروج مدیر «${actor.username}»`,
+        ipAddress: ip,
+      });
     }
   }
   await signOut({ redirectTo: "/admin/login" });

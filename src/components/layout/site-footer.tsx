@@ -6,9 +6,9 @@ import { Logo } from "./logo";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line bg-sunken/60">
-      <div className="container-page grid gap-10 py-14 md:grid-cols-12">
-        <div className="space-y-4 md:col-span-5">
+    <footer className="mt-28 border-t border-line bg-surface">
+      <div className="container-page grid gap-12 py-16 md:grid-cols-12">
+        <div className="space-y-5 md:col-span-5">
           <Logo />
           <p className="max-w-md text-sm leading-8 text-soft">
             دانشگاه ملی مهارت، آموزش‌های فنی، حرفه‌ای و مهارتی را با رویکرد کارگاهی و پیوند با بازار کار ارائه می‌کند.
@@ -18,35 +18,46 @@ export function SiteFooter() {
             href={SITE.officialUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-teal hover:underline"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-line-strong hover:bg-sunken"
           >
             رفتن به وب‌سایت رسمی
-            <ArrowUpLeft className="size-4" aria-hidden="true" />
+            <ArrowUpLeft className="size-4 text-teal" aria-hidden="true" />
           </a>
         </div>
 
         <nav aria-label="پیوندهای مهم" className="md:col-span-3">
-          <h2 className="mb-4 text-sm font-extrabold">پیوندهای مهم</h2>
-          <ul className="space-y-2.5 text-sm">
+          <h2 className="type-eyebrow mb-5">پیوندهای مهم</h2>
+          <ul className="space-y-3 text-sm">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="text-soft hover:text-ink hover:underline">{l.label}</Link>
+                <Link href={l.href} className="text-soft transition-colors hover:text-teal">
+                  {l.label}
+                </Link>
               </li>
             ))}
             <li>
-              <Link href="/admin/login" className="text-soft hover:text-ink hover:underline">ورود مدیران سایت</Link>
+              <Link href="/admin/login" className="text-soft transition-colors hover:text-teal">
+                ورود مدیران سایت
+              </Link>
             </li>
           </ul>
         </nav>
 
         <nav aria-label="خدمات" className="md:col-span-4">
-          <h2 className="mb-4 text-sm font-extrabold">دسترسی به خدمات</h2>
-          <ul className="space-y-2.5 text-sm">
+          <h2 className="type-eyebrow mb-5">دسترسی به خدمات</h2>
+          <ul className="space-y-3 text-sm">
             {SERVICES.map((s) => (
               <li key={s.id}>
-                <a href={s.href} target="_blank" rel="noopener noreferrer" className="flex items-baseline justify-between gap-3 text-soft hover:text-ink">
-                  <span className="hover:underline">{s.title}</span>
-                  <span className="ltr shrink-0 text-xs opacity-70">{s.host}</span>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-baseline justify-between gap-3 text-soft transition-colors hover:text-teal"
+                >
+                  <span>{s.title}</span>
+                  <span className="ltr shrink-0 text-[0.72rem] text-soft transition-colors group-hover:text-teal">
+                    {s.host}
+                  </span>
                 </a>
               </li>
             ))}
@@ -54,8 +65,8 @@ export function SiteFooter() {
         </nav>
       </div>
 
-      <div className="border-t border-line">
-        <div className="container-page flex flex-col gap-1 py-5 text-xs text-soft sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-t border-line bg-paper/60">
+        <div className="container-page flex flex-col gap-1.5 py-5 text-xs leading-6 text-soft sm:flex-row sm:items-center sm:justify-between">
           <p>© {jalaliYear()} — پروژه بازطراحی وب‌سایت دانشگاه ملی مهارت (نمایشی و آموزشی)</p>
           <p>نام و مالکیت معنوی دانشگاه ملی مهارت متعلق به خود دانشگاه است.</p>
         </div>

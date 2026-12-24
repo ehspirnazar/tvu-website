@@ -1,14 +1,19 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db/prisma";
+import type { Types } from "mongoose";
+import { connectDB } from "@/lib/db/mongoose";
+import { AdminUser } from "@/models";
+import type { Permission, Role } from "./permissions";
 import { auth } from "./index";
 
 export type CurrentAdmin = {
   id: string;
   username: string;
   email: string;
-  role: "ADMIN";
+  role: Role;
+  permissions: Permission[];
+  mustChangePassword: boolean;
   createdAt: Date;
   lastLoginAt: Date | null;
   previousLoginAt: Date | null;
@@ -16,23 +21,38 @@ export type CurrentAdmin = {
 
 /**
  * مدیر فعلی را از روی نشست معتبر برمی‌گرداند. نشست فقط وقتی معتبر است که
- * کاربر هنوز در دیتابیس وجود داشته باشد و tokenVersion آن تغییر نکرده باشد
+ * کاربر هنوز در دیتابیس وجود داشته باشد، فعال باشد و tokenVersion آن تغییر نکرده باشد
  * (با تغییر رمز عبور، همه نشست‌های قبلی باطل می‌شوند).
  */
 export const getAdmin = cache(async (): Promise<CurrentAdmin | null> => {
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;
-  const user = await prisma.adminUser.findUnique({ where: { id } });
-  if (!user || user.role !== "ADMIN" || user.tokenVersion !== session.user.tokenVersion) return null;
+  await connectDB();
+  const user = await AdminUser.findById(id).lean<{
+    _id: Types.ObjectId;
+    username: string;
+    email: string;
+    role: Role;
+    permissions?: Permission[];
+    isActive: boolean;
+    mustChangePassword?: boolean;
+    tokenVersion: number;
+    createdAt: Date;
+    lastLoginAt: Date | null;
+    previousLoginAt: Date | null;
+  } | null>();
+  if (!user || !user.isActive || user.tokenVersion !== session.user.tokenVersion) return null;
   return {
-    id: user.id,
+    id: user._id.toString(),
     username: user.username,
     email: user.email,
-    role: "ADMIN",
+    role: user.role,
+    permissions: user.permissions ?? [],
+    mustChangePassword: !!user.mustChangePassword,
     createdAt: user.createdAt,
-    lastLoginAt: user.lastLoginAt,
-    previousLoginAt: user.previousLoginAt,
+    lastLoginAt: user.lastLoginAt ?? null,
+    previousLoginAt: user.previousLoginAt ?? null,
   };
 });
 

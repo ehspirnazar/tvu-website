@@ -25,7 +25,7 @@ export function LoginForm({ passwordChanged }: { passwordChanged?: boolean }) {
     setServerError(null);
     const res = await loginAction(values);
     if (res.ok) {
-      router.replace("/admin/dashboard");
+      router.replace(res.data?.mustChangePassword ? "/admin/profile" : "/admin/dashboard");
       router.refresh();
       return;
     }

@@ -19,7 +19,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
-      className={"m-auto w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl " + (wide ? "max-w-3xl" : "max-w-md")}
+      className={"m-auto w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-lift " + (wide ? "max-w-3xl" : "max-w-md")}
     >
       {open && (
         <div className="max-h-[85vh] overflow-y-auto p-6">

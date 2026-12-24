@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { ADMIN_PAGE_SIZE, listAdminNews } from "@/services/admin-news.service";
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
-import type { NewsStatus } from "@prisma/client";
+import type { NewsStatus } from "@/models/enums";
 
 export const metadata: Metadata = { title: "مدیریت اخبار" };
 

@@ -1,0 +1,111 @@
+import { loadEnvConfig } from "@next/env";
+import mongoose, { type Types } from "mongoose";
+import { AdminUser, News, NewsCategory, SiteSettings } from "../../src/models";
+import { hashPassword } from "../../src/lib/auth/password-core";
+import { passwordRule } from "../../src/lib/validations/common";
+import { emailRule, usernameRule } from "../../src/lib/validations/profile";
+
+const E2E_URI = process.env.E2E_MONGODB_URI || "mongodb://127.0.0.1:27017/tvu_website_v2_e2e_test";
+
+/** آماده‌سازی دیتابیس مستقل E2E (فقط دیتابیس با پسوند _test). */
+export default async function globalSetup(): Promise<void> {
+  loadEnvConfig(process.cwd(), false, { info: () => {}, error: (...args: unknown[]) => console.error(...args) });
+  const dbName = decodeURIComponent(new URL(E2E_URI).pathname.replace(/^\/+/, ""));
+  if (!/_test$/i.test(dbName)) throw new Error(`دیتابیس E2E باید به _test ختم شود؛ مقدار «${dbName}» رد شد.`);
+
+  const username = (process.env.ADMIN_USERNAME ?? "").trim().toLowerCase();
+  const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (!usernameRule.safeParse(username).success || !emailRule.safeParse(email).success || !passwordRule.safeParse(password).success) {
+    throw new Error("برای اجرای E2E باید ADMIN_USERNAME/ADMIN_EMAIL/ADMIN_PASSWORD معتبر در محیط تنظیم شده باشد.");
+  }
+
+  await mongoose.connect(E2E_URI, { bufferCommands: false, serverSelectionTimeoutMS: 5_000 });
+  try {
+    // Indexها فقط ساخته می‌شوند؛ هیچ حذف یا پاک‌سازی گروهی انجام نمی‌شود.
+    await Promise.all([AdminUser.createIndexes(), NewsCategory.createIndexes(), SiteSettings.createIndexes()]);
+
+    const passwordHash = await hashPassword(password);
+    const superAdmin = await AdminUser.findOne({ role: "SUPER_ADMIN" }).select("_id").lean<{ _id: Types.ObjectId } | null>();
+    if (superAdmin) {
+      // فقط در دیتابیس تست: بازگرداندن اعتبارنامه شناخته‌شده برای اجرای تکرارپذیر آزمون‌ها.
+      await AdminUser.updateOne(
+        { _id: superAdmin._id },
+        {
+          $set: {
+            username,
+            email,
+            passwordHash,
+            isActive: true,
+            mustChangePassword: false,
+            disabledAt: null,
+            lastAuditId: null,
+            appliedAuditIds: [],
+          },
+          $setOnInsert: { tokenVersion: 0 },
+        },
+      );
+      await AdminUser.updateOne({ _id: superAdmin._id }, { $set: { tokenVersion: 0 } });
+    } else {
+      await AdminUser.create({
+        username,
+        email,
+        passwordHash,
+        role: "SUPER_ADMIN",
+        permissions: [],
+        isActive: true,
+        mustChangePassword: false,
+        tokenVersion: 0,
+      });
+    }
+
+    const categories = [
+      { name: "اطلاعیه", slug: "announcement" },
+      { name: "رویداد", slug: "event" },
+      { name: "آموزش", slug: "education" },
+      { name: "فراخوان", slug: "call" },
+    ];
+    for (const c of categories) {
+      await NewsCategory.updateOne({ slug: c.slug }, { $setOnInsert: { ...c, description: null, order: 0, isActive: true } }, { upsert: true });
+    }
+    await SiteSettings.updateOne(
+      { _id: "site" },
+      { $setOnInsert: { _id: "site", siteName: "دانشگاه ملی مهارت", primaryPalette: "blueprint" } },
+      { upsert: true },
+    );
+
+    // داده نمونه مستقل برای آزمون‌های عمومی (فقط در دیتابیس E2E با پسوند _test).
+    const [adminDoc, educationCategory] = await Promise.all([
+      AdminUser.findOne({ username }).select("_id").lean<{ _id: mongoose.Types.ObjectId } | null>(),
+      NewsCategory.findOne({ slug: "education" }).select("_id").lean<{ _id: mongoose.Types.ObjectId } | null>(),
+    ]);
+    if (!adminDoc || !educationCategory) throw new Error("حساب مدیر یا دسته‌بندی آموزش برای Seed آزمون آماده نشد.");
+    const sampleContent =
+      "این خبر نمونه صرفاً برای آزمون‌های خودکار عمومی است و از منبع رسمی دانشگاه نیست.\n\n## کارگاه ایمنی\n- تجهیزات حفاظت فردی\n- شناسایی خطرهای کارگاهی\n- کمک‌های اولیه";
+    await News.updateOne(
+      { slug: "e2e-safety-sample" },
+      {
+        $setOnInsert: {
+          title: "کارگاه آموزشی ایمنی در محیط‌های فنی",
+          slug: "e2e-safety-sample",
+          excerpt: "اصول ایمنی فردی و استفاده از تجهیزات حفاظتی در این کارگاه نمونه مرور می‌شود.",
+          content: sampleContent,
+          contentText: sampleContent,
+          contentFormat: "plain",
+          image: "/images/news-safety.svg",
+          publisher: "آزمون خودکار",
+          status: "PUBLISHED",
+          isFeatured: true,
+          publishedAt: new Date(Date.now() - 24 * 3600_000),
+          deletedAt: null,
+          categoryId: educationCategory._id,
+          authorId: adminDoc._id,
+          updatedById: adminDoc._id,
+        },
+      },
+      { upsert: true },
+    );
+  } finally {
+    await mongoose.disconnect();
+  }
+}

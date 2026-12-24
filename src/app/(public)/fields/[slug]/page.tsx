@@ -4,8 +4,10 @@ import { ArrowUpLeft, Check } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/misc";
 import { ButtonLink } from "@/components/ui/button";
 import { FieldIconView } from "@/components/home/field-icon";
+import { SectionHeading } from "@/components/home/section-heading";
 import { FIELDS, getField } from "@/content/fields";
 import { SITE } from "@/content/site";
+import { toFa } from "@/lib/utils/persian";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -16,58 +18,84 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const field = getField((await params).slug);
   return field
-    ? { title: field.title, description: field.summary }
+    ? { title: field.title, description: field.summary, alternates: { canonical: `/fields/${field.slug}` } }
     : { title: "حوزه پیدا نشد" };
 }
 
 export default async function FieldPage({ params }: Props) {
   const field = getField((await params).slug);
   if (!field) notFound();
+  const index = FIELDS.findIndex((f) => f.slug === field.slug);
+
   return (
-    <>
-      <div className="container-page py-10 sm:py-14">
-        <Breadcrumb
-          items={[
-            { label: "خانه", href: "/" },
-            { label: "حوزه‌های آموزشی", href: "/#fields" },
-            { label: field.title },
-          ]}
-        />
-        <div className="mt-8 grid gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-8">
-            <span className="flex size-16 items-center justify-center rounded-2xl bg-teal text-brand-fg">
-              <FieldIconView name={field.icon} className="size-8" />
-            </span>
-            <h1 className="text-4xl font-black leading-[1.5]">{field.title}</h1>
-            <p className="text-lg leading-9 text-soft">{field.description}</p>
-            <h2 className="pt-4 text-xl font-extrabold">
-              مهارت‌های نمونه در این حوزه
-            </h2>
+    <div className="container-page pb-16 pt-8 sm:pb-20 sm:pt-12">
+      <Breadcrumb
+        items={[
+          { label: "خانه", href: "/" },
+          { label: "حوزه‌های آموزشی", href: "/#fields" },
+          { label: field.title },
+        ]}
+      />
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="space-y-10 lg:col-span-8">
+          <header className="bg-hero-wash relative overflow-hidden rounded-3xl border border-line bg-surface p-7 shadow-card sm:p-10">
+            <div className="flex items-start justify-between gap-4">
+              <span className="flex size-16 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-xs">
+                <FieldIconView name={field.icon} className="size-8" />
+              </span>
+              <span className="rounded-full border border-line bg-surface/80 px-3 py-1 text-xs font-bold text-soft backdrop-blur">
+                حوزه {toFa(index + 1).padStart(2, "۰")} از {toFa(FIELDS.length).padStart(2, "۰")}
+              </span>
+            </div>
+
+            <p className="type-eyebrow mb-3 mt-7">حوزه‌های آموزشی و مهارتی</p>
+            <h1 className="type-h1">{field.title}</h1>
+            <p className="mt-4 text-lg font-semibold leading-9 text-ink">{field.summary}</p>
+            <p className="mt-2 max-w-2xl leading-9 text-soft">{field.description}</p>
+          </header>
+
+          <section aria-labelledby="field-skills-title">
+            <SectionHeading
+              id="field-skills-title"
+              title="مهارت‌های نمونه در این حوزه"
+              dimension={`${toFa(field.skills.length)} مهارت`}
+              className="mb-6"
+            />
             <ul className="grid gap-3 sm:grid-cols-2">
               {field.skills.map((s) => (
                 <li
                   key={s}
-                  className="flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 font-semibold"
+                  className="flex items-center gap-3.5 rounded-2xl border border-line bg-surface px-5 py-4 font-semibold transition-colors hover:border-line-strong"
                 >
-                  <Check className="size-5 text-teal" aria-hidden="true" />
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal">
+                    <Check className="size-4" aria-hidden="true" />
+                  </span>
                   {s}
                 </li>
               ))}
             </ul>
-          </div>
-          <aside className="h-fit space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-6 lg:col-span-4">
-            <h2 className="text-lg font-extrabold">فهرست رسمی رشته‌ها</h2>
-            <p className="text-sm leading-7 text-soft">
-              این صفحه معرفی کلی حوزه (داده نمونه) است. برای رشته‌ها،
-              آموزشکده‌ها و شرایط پذیرش رسمی به وب‌سایت دانشگاه مراجعه کنید.
-            </p>
+          </section>
+        </div>
+
+        <aside className="h-fit space-y-5 rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-7 lg:sticky lg:top-32 lg:col-span-4">
+          <p className="type-eyebrow">راهنمای انتخاب رشته</p>
+          <h2 className="text-xl font-extrabold">فهرست رسمی رشته‌ها</h2>
+          <p className="text-sm leading-7 text-soft">
+            این صفحه معرفی کلی حوزه (داده نمونه) است. برای رشته‌ها، آموزشکده‌ها و شرایط پذیرش رسمی به وب‌سایت
+            دانشگاه مراجعه کنید.
+          </p>
+          <div className="flex flex-col gap-2.5 pt-1">
             <ButtonLink href={SITE.officialUrl} external className="w-full">
               وب‌سایت رسمی دانشگاه
               <ArrowUpLeft className="size-4" aria-hidden="true" />
             </ButtonLink>
-          </aside>
-        </div>
+            <ButtonLink href="/#fields" variant="secondary" className="w-full">
+              همه حوزه‌های آموزشی
+            </ButtonLink>
+          </div>
+        </aside>
       </div>
-    </>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import { CalendarClock, LogIn, ShieldCheck } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
 import { ProfileForm } from "@/components/admin/profile-form";
 import { requireAdmin } from "@/lib/auth/session";
+import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatJalaliDate } from "@/lib/utils/persian";
 
 export const metadata: Metadata = { title: "پروفایل من" };
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "پروفایل من" };
 export default async function ProfilePage() {
   const admin = await requireAdmin();
   const info = [
-    { icon: ShieldCheck, label: "نقش", value: "مدیر سایت (ADMIN)" },
+    { icon: ShieldCheck, label: "نقش", value: `${ROLE_LABELS[admin.role]} (${admin.role})` },
     { icon: CalendarClock, label: "تاریخ ایجاد حساب", value: formatJalaliDate(admin.createdAt, true) },
     { icon: LogIn, label: "ورود قبلی موفق", value: admin.previousLoginAt ? formatJalaliDate(admin.previousLoginAt, true) : "اولین ورود شما" },
     { icon: LogIn, label: "ورود فعلی", value: admin.lastLoginAt ? formatJalaliDate(admin.lastLoginAt, true) : "—" },

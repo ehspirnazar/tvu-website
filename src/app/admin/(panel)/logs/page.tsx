@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
-import type { AuditAction } from "@prisma/client";
+import type { AuditAction } from "@/models/enums";
 import { PageTitle } from "@/components/admin/page-title";
 import { ACTION_LABEL, ACTION_TONE, ENTITY_LABEL } from "@/components/admin/audit";
 import { LogDetails } from "@/components/admin/log-details";

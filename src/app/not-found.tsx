@@ -6,13 +6,20 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main className="container-page flex min-h-[55vh] flex-col items-center justify-center gap-5 py-20 text-center">
-        <p className="ltr text-8xl font-black text-amber" aria-hidden="true">404</p>
-        <h1 className="text-3xl font-black">صفحه‌ای که دنبالش بودید پیدا نشد</h1>
-        <p className="max-w-md text-soft">ممکن است نشانی اشتباه باشد یا خبر مورد نظر حذف یا از حالت انتشار خارج شده باشد.</p>
-        <div className="flex flex-wrap justify-center gap-3">
+      <main className="container-page flex min-h-[58vh] flex-col items-center justify-center gap-4 py-20 text-center sm:py-24">
+        <p className="type-eyebrow">خطای ۴۰۴</p>
+        <p className="ltr text-7xl font-black leading-none tracking-tight text-amber sm:text-8xl" aria-hidden="true">
+          404
+        </p>
+        <h1 className="type-h1 mt-2">صفحه‌ای که دنبالش بودید پیدا نشد</h1>
+        <p className="type-lead max-w-md">
+          ممکن است نشانی اشتباه باشد یا خبر مورد نظر حذف یا از حالت انتشار خارج شده باشد.
+        </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-3">
           <ButtonLink href="/">بازگشت به صفحه اصلی</ButtonLink>
-          <ButtonLink href="/news" variant="secondary">اخبار و اطلاعیه‌ها</ButtonLink>
+          <ButtonLink href="/news" variant="secondary">
+            اخبار و اطلاعیه‌ها
+          </ButtonLink>
         </div>
       </main>
       <SiteFooter />

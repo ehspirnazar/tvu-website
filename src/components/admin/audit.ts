@@ -4,6 +4,22 @@ export const ACTION_LABEL: Record<string, string> = {
   DELETE: "حذف",
   LOGIN: "ورود",
   LOGOUT: "خروج",
+  SUBMIT_REVIEW: "ارسال برای بررسی",
+  APPROVE: "تأیید",
+  REJECT: "رد",
+  REQUEST_CHANGES: "درخواست اصلاح",
+  PUBLISH: "انتشار",
+  UNPUBLISH: "لغو انتشار",
+  USER_CREATE: "ایجاد کاربر",
+  USER_UPDATE: "ویرایش کاربر",
+  USER_DISABLE: "غیرفعال‌سازی کاربر",
+  USER_ENABLE: "فعال‌سازی کاربر",
+  USER_DELETE: "حذف کاربر",
+  ROLE_CHANGE: "تغییر نقش",
+  PASSWORD_RESET: "بازنشانی رمز",
+  MEDIA_UPLOAD: "بارگذاری رسانه",
+  MEDIA_DELETE: "حذف رسانه",
+  SETTINGS_UPDATE: "ویرایش تنظیمات",
 };
 
 export const ACTION_TONE: Record<string, "success" | "teal" | "danger" | "neutral"> = {
@@ -12,9 +28,23 @@ export const ACTION_TONE: Record<string, "success" | "teal" | "danger" | "neutra
   DELETE: "danger",
   LOGIN: "neutral",
   LOGOUT: "neutral",
+  SUBMIT_REVIEW: "teal",
+  APPROVE: "success",
+  REJECT: "danger",
+  REQUEST_CHANGES: "teal",
+  PUBLISH: "success",
+  UNPUBLISH: "danger",
 };
 
 export const ENTITY_LABEL: Record<string, string> = {
   News: "اخبار",
   AdminUser: "حساب مدیر",
+  NewsCategory: "دسته‌بندی اخبار",
+  Announcement: "اطلاعیه",
+  Event: "رویداد",
+  EducationCategory: "حوزه آموزشی",
+  QuickLink: "پیوند سریع",
+  SiteSettings: "تنظیمات سایت",
+  MediaAsset: "رسانه",
+  Notification: "اعلان",
 };

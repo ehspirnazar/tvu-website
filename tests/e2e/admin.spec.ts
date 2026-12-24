@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
-import { ADMIN, login, loginAsAdmin, resetLoginAttempts } from "./helpers";
+import type { Types } from "mongoose";
+import { AuditLog, AuditLogImmutableError } from "../../src/models";
+import { ADMIN, login, loginAsAdmin, resetLoginAttempts, withE2EDb } from "./helpers";
 
 test.beforeEach(async () => {
   await resetLoginAttempts();
@@ -159,20 +160,24 @@ test.describe("پنل مدیریت: CRUD اخبار + لاگ", () => {
     await expect(modal.getByRole("row").filter({ hasText: "عنوان" })).toContainText(edited);
   });
 
-  test("لاگ‌ها با کاربر Runtime در سطح دیتابیس غیرقابل ویرایش و حذف‌اند", async () => {
-    const prisma = new PrismaClient();
-    try {
-      const log = await prisma.auditLog.findFirst({ orderBy: { createdAt: "desc" } });
+  test("لاگ‌ها در سطح مدل داده غیرقابل ویرایش و حذف‌اند", async () => {
+    await withE2EDb(async () => {
+      const log = await AuditLog.findOne().sort({ createdAt: -1 }).select("_id description").lean<{ _id: Types.ObjectId } | null>();
       expect(log, "حداقل یک لاگ برای آزمون لازم است").toBeTruthy();
-      await expect(
-        prisma.auditLog.update({ where: { id: log!.id }, data: { description: "x" } }),
-      ).rejects.toThrow(/not authorized|Command failed|P2010/i);
-      await expect(prisma.auditLog.delete({ where: { id: log!.id } })).rejects.toThrow(
-        /not authorized|Command failed|P2010/i,
+      const updateErr = await AuditLog.updateOne({ _id: log!._id }, { $set: { description: "x" } }).then(
+        () => null,
+        (e: unknown) => e,
       );
-    } finally {
-      await prisma.$disconnect();
-    }
+      expect(updateErr).toBeInstanceOf(AuditLogImmutableError);
+      const deleteErr = await AuditLog.deleteOne({ _id: log!._id }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(deleteErr).toBeInstanceOf(AuditLogImmutableError);
+      // سند دست‌نخورده باقی مانده است
+      const after = await AuditLog.findById(log!._id).select("description").lean<{ description: string } | null>();
+      expect(after?.description).not.toBe("x");
+    });
   });
 
   test("داشبورد آمار واقعی نشان می‌دهد", async ({ page }) => {

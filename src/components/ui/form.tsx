@@ -1,8 +1,7 @@
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils/cn";
 
-const control =
-  "block w-full rounded-lg border bg-surface px-3.5 text-ink placeholder:text-soft/70 transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30 disabled:opacity-60";
+const control = "field-control px-3.5 text-sm";
 
 export function Field({
   label,
@@ -23,10 +22,18 @@ export function Field({
     <div className="space-y-1.5">
       <label htmlFor={htmlFor} className="block text-sm font-semibold">
         {label}
-        {required && <span className="ms-1 text-danger" aria-hidden="true">*</span>}
+        {required && (
+          <span className="ms-1 text-danger" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
-      {hint && !error && <p id={`${htmlFor}-hint`} className="text-xs text-soft">{hint}</p>}
+      {hint && !error && (
+        <p id={`${htmlFor}-hint`} className="text-xs text-soft">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${htmlFor}-error`} role="alert" className="text-sm font-medium text-danger">
           {error}
@@ -49,19 +56,25 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ c
 });
 
 type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean };
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea({ className, invalid, ...rest }, ref) {
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
+  { className, invalid, ...rest },
+  ref,
+) {
   return (
     <textarea
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={cn(control, "py-2.5 leading-8", invalid ? "border-danger" : "border-line", className)}
+      className={cn(control, "min-h-28 py-2.5 leading-8", invalid ? "border-danger" : "border-line", className)}
       {...rest}
     />
   );
 });
 
 type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean };
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ className, invalid, children, ...rest }, ref) {
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  { className, invalid, children, ...rest },
+  ref,
+) {
   return (
     <select
       ref={ref}
@@ -78,10 +91,13 @@ export function Alert({ tone, children }: { tone: "danger" | "success" | "info";
   const tones = {
     danger: "border-danger/40 bg-danger-soft text-danger",
     success: "border-success/40 bg-success-soft text-success",
-    info: "border-teal/40 bg-teal-soft text-teal",
+    info: "border-teal/30 bg-teal-soft text-teal",
   } as const;
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("rounded-lg border px-4 py-3 text-sm font-medium", tones[tone])}>
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn("rounded-xl border px-4 py-3 text-sm font-medium leading-7", tones[tone])}
+    >
       {children}
     </div>
   );

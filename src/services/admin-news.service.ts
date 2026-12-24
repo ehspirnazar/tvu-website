@@ -1,68 +1,152 @@
 import "server-only";
-import type { NewsStatus, Prisma } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import type { Types } from "mongoose";
+import { connectDB } from "@/lib/db/mongoose";
+import { AdminUser, AuditLog, News, NewsCategory, type NewsStatus } from "@/models";
 import { isObjectId } from "@/lib/utils/object-id";
 import { normalizePersian } from "@/lib/utils/persian";
+import { escapeRegExp } from "@/lib/utils/regex";
 
 export const ADMIN_PAGE_SIZE = 10;
 
+type LeanNews = {
+  _id: Types.ObjectId;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  image: string | null;
+  publisher: string;
+  status: NewsStatus;
+  isFeatured: boolean;
+  categoryId: Types.ObjectId;
+  authorId: Types.ObjectId;
+  updatedById: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export async function listAdminNews(params: { q?: string; status?: NewsStatus; page: number }) {
+  await connectDB();
   const q = params.q ? normalizePersian(params.q).trim().slice(0, 100) : "";
-  const where: Prisma.NewsWhereInput = {
+  const filter: Record<string, unknown> = {
     deletedAt: null,
     ...(params.status ? { status: params.status } : {}),
-    ...(q
-      ? {
-          OR: [
-            { title: { contains: q, mode: "insensitive" } },
-            { slug: { contains: q, mode: "insensitive" } },
-            { excerpt: { contains: q, mode: "insensitive" } },
-          ],
-        }
-      : {}),
   };
-  const [total, items] = await Promise.all([
-    prisma.news.count({ where }),
-    prisma.news.findMany({
-      where,
-      orderBy: { updatedAt: "desc" },
-      skip: (params.page - 1) * ADMIN_PAGE_SIZE,
-      take: ADMIN_PAGE_SIZE,
-      include: { category: { select: { name: true } }, updatedBy: { select: { username: true } } },
-    }),
+  if (q) {
+    const rx = new RegExp(escapeRegExp(q), "i");
+    filter.$or = [{ title: rx }, { slug: rx }, { excerpt: rx }];
+  }
+
+  const [total, docs] = await Promise.all([
+    News.countDocuments(filter),
+    News.find(filter)
+      .sort({ updatedAt: -1 })
+      .skip((params.page - 1) * ADMIN_PAGE_SIZE)
+      .limit(ADMIN_PAGE_SIZE)
+      .select("title slug status isFeatured categoryId updatedById updatedAt")
+      .lean<LeanNews[]>(),
   ]);
+
+  const categoryIds = Array.from(new Set(docs.map((d) => d.categoryId.toString())));
+  const userIds = Array.from(new Set(docs.map((d) => d.updatedById.toString())));
+  const [categories, users] = await Promise.all([
+    NewsCategory.find({ _id: { $in: categoryIds } }).select("name").lean<Array<{ _id: Types.ObjectId; name: string }>>(),
+    AdminUser.find({ _id: { $in: userIds } }).select("username").lean<Array<{ _id: Types.ObjectId; username: string }>>(),
+  ]);
+  const catMap = new Map(categories.map((c) => [c._id.toString(), c.name]));
+  const userMap = new Map(users.map((u) => [u._id.toString(), u.username]));
+
+  const items = docs.map((n) => ({
+    id: n._id.toString(),
+    title: n.title,
+    slug: n.slug,
+    status: n.status,
+    isFeatured: n.isFeatured,
+    updatedAt: n.updatedAt,
+    category: { name: catMap.get(n.categoryId.toString()) ?? "" },
+    updatedBy: { username: userMap.get(n.updatedById.toString()) ?? "" },
+  }));
   return { total, items };
 }
 
-export function getAdminNewsById(id: string) {
-  if (!isObjectId(id)) return Promise.resolve(null);
-  return prisma.news.findFirst({
-    where: { id, deletedAt: null },
-    include: {
-      category: true,
-      createdBy: { select: { username: true } },
-      updatedBy: { select: { username: true } },
-    },
-  });
+export async function getAdminNewsById(id: string) {
+  if (!isObjectId(id)) return null;
+  await connectDB();
+  const doc = await News.findOne({ _id: id, deletedAt: null }).lean<LeanNews | null>();
+  if (!doc) return null;
+
+  const [category, createdBy, updatedBy] = await Promise.all([
+    NewsCategory.findById(doc.categoryId).lean<{ _id: Types.ObjectId; name: string; slug: string } | null>(),
+    AdminUser.findById(doc.authorId).select("username").lean<{ username: string } | null>(),
+    AdminUser.findById(doc.updatedById).select("username").lean<{ username: string } | null>(),
+  ]);
+
+  return {
+    id: doc._id.toString(),
+    title: doc.title,
+    slug: doc.slug,
+    excerpt: doc.excerpt,
+    content: doc.content,
+    image: doc.image ?? null,
+    publisher: doc.publisher,
+    status: doc.status,
+    isFeatured: doc.isFeatured,
+    categoryId: doc.categoryId.toString(),
+    authorId: doc.authorId.toString(),
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    category,
+    createdBy: { username: createdBy?.username ?? "" },
+    updatedBy: { username: updatedBy?.username ?? "" },
+  };
 }
 
-export function listCategories() {
-  return prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+export async function listCategories() {
+  await connectDB();
+  const cats = await NewsCategory.find().sort({ name: 1 }).select("name").lean<Array<{ _id: Types.ObjectId; name: string }>>();
+  return cats.map((c) => ({ id: c._id.toString(), name: c.name }));
 }
 
 export async function getDashboardStats() {
-  const base = { deletedAt: null } as const;
-  const [total, published, drafts, featured, recentActivityCount, recentLogs] = await Promise.all([
-    prisma.news.count({ where: base }),
-    prisma.news.count({ where: { ...base, status: "PUBLISHED" } }),
-    prisma.news.count({ where: { ...base, status: "DRAFT" } }),
-    prisma.news.count({ where: { ...base, isFeatured: true, status: "PUBLISHED" } }),
-    prisma.auditLog.count({ where: { createdAt: { gte: new Date(Date.now() - 7 * 24 * 3600_000) } } }),
-    prisma.auditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 6,
-      include: { actor: { select: { username: true } } },
-    }),
+  await connectDB();
+  const base = { deletedAt: null };
+  const since = new Date(Date.now() - 7 * 24 * 3600_000);
+  const [total, published, drafts, featured, recentActivityCount, logDocs] = await Promise.all([
+    News.countDocuments(base),
+    News.countDocuments({ ...base, status: "PUBLISHED" }),
+    News.countDocuments({ ...base, status: "DRAFT" }),
+    News.countDocuments({ ...base, isFeatured: true, status: "PUBLISHED" }),
+    AuditLog.countDocuments({ status: "COMMITTED", createdAt: { $gte: since } }),
+    AuditLog.find({ status: "COMMITTED" })
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .select("action entityType description createdAt actorId")
+      .lean<
+        Array<{
+          _id: Types.ObjectId;
+          action: string;
+          entityType: string;
+          description: string;
+          createdAt: Date;
+          actorId: Types.ObjectId;
+        }>
+      >(),
   ]);
+
+  const actorIds = Array.from(new Set(logDocs.map((l) => l.actorId.toString())));
+  const actors = await AdminUser.find({ _id: { $in: actorIds } })
+    .select("username")
+    .lean<Array<{ _id: Types.ObjectId; username: string }>>();
+  const actorMap = new Map(actors.map((u) => [u._id.toString(), u.username]));
+
+  const recentLogs = logDocs.map((l) => ({
+    id: l._id.toString(),
+    action: l.action,
+    entityType: l.entityType,
+    description: l.description,
+    createdAt: l.createdAt,
+    actor: { username: actorMap.get(l.actorId.toString()) ?? "" },
+  }));
+
   return { total, published, drafts, featured, recentActivityCount, recentLogs };
 }

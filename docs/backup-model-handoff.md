@@ -118,6 +118,21 @@
 
 **راستی‌آزمایی 5a:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۰ فایل / ۸۵ تست) · build ✅ · `npm run test:e2e` ✅ (۳۸ تست، ۴۱.۶ ثانیه).
 
+## Phase 5b — اعلان‌ها (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+- `src/services/notifications.service.ts` (جدید) — `notifyNewsSubmitted` به بررسی‌کنندگان فعال (`canReviewContent("NEWS")`، بدون خود اقدام‌کننده)، `notifyNewsReviewed` به نویسنده (APPROVE→`NEWS_PUBLISHED`، REJECT→`NEWS_REJECTED`، REQUEST_CHANGES→`CHANGES_REQUESTED`؛ با یادداشت بررسی‌کننده؛ بدون خود-اعلان)، `listNotifications`/`countUnreadNotifications`/`markNotificationRead`/`markAllNotificationsRead` با فیلتر `recipientId`. درج اعلان best-effort است (پس از commit عملیات Auditشده؛ خطای اعلان log می‌شود و عملیات را خراب نمی‌کند).
+- `src/lib/actions/notification.actions.ts` (جدید) — شمارش خوانده‌نشده برای polling + خواندن یک/همه؛ همه با `assertAdmin`.
+- `src/components/admin/notification-bell.tsx` (جدید) — زنگ نوار بالا با polling ۳۰ ثانیه‌ای فقط در تب نمایان + focus/visibility + رویداد `notifications:changed`؛ `data-testid="notification-badge"`.
+- `src/components/admin/notification-actions.tsx` (جدید) — دکمه‌های «خوانده شد»/«خواندن همه».
+- `src/components/admin/notification-meta.ts` (جدید) — برچسب/رنگ نوع‌ها.
+- `src/app/admin/(panel)/notifications/page.tsx` — صفحه واقعی با فیلتر خوانده‌نشده، صفحه‌بندی، لینک مشاهده و EmptyState؛ جای ComingSoon را گرفت.
+- `src/lib/actions/news.actions.ts` — فراخوانی emit پس از submit/review؛ `src/components/admin/panel-nav.ts` و `admin-shell.tsx` به‌روزرسانی شدند.
+- E2E: تست گردش کاری حالا زنگ/صفحه اعلان‌ها/خوانده‌شدن/خواندن همه را هم پوشش می‌دهد؛ global-setup اعلان‌های حساب‌های تستی را پاک می‌کند.
+- **نکته تست:** aria-label دکمه «خوانده شد» برابر «علامت‌گذاری اعلان «...» به‌عنوان خوانده‌شده» است؛ در تست با همان نام یا `/علامت‌گذاری اعلان/` جست‌وجو کنید. لینک زنگ `data-testid="notification-bell"` دارد (لینک ستون کناری هم نام «اعلان‌ها» دارد و otherwise strict mode می‌شکند).
+- **محدودیت‌ها:** اعلان‌ها تراکنشی نیستند؛ `NEWS_APPROVED` فعلاً emit نمی‌شود (تأیید = انتشار)؛ اعلان‌های حساب کاربری هنوز emit نمی‌شوند.
+
+**راستی‌آزمایی 5b:** typecheck ✅ · lint ✅ · `npm test` ✅ (۸۵ تست) · build ✅ · `npm run test:e2e` ✅ (۳۸ تست، ۴۹.۸ ثانیه). checkpoint: `5b` (هش در progress doc ثبت می‌شود).
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).

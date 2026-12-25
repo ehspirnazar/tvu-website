@@ -5,13 +5,14 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a ✅ تکمیل. فاز بعد: 5b (اعلان‌ها) سپس CRUD اطلاعیه‌ها/رویدادها، دسته‌های آموزشی/لینک‌های سریع، مدیا، نمای سایت، Tiptap.
+- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a و 5b ✅ تکمیل. فاز بعد: 5c (CRUD اطلاعیه‌ها/رویدادها)، سپس دسته‌های آموزشی/لینک‌های سریع، مدیا، نمای سایت، Tiptap.
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
 - **checkpoint Phase 4a:** `90ee3da973f9c41c96751db4a0bf36a85e9bada6`
 - **checkpoint Phase 4b:** `33bd4eb`
 - **checkpoint Phase 5a:** `c94eb163856c51bdb8c13dd3189b7d406bf74071`
+- **checkpoint Phase 5b:** `93d65680f972784b128feae8f016b51c9db41adf`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -88,9 +89,23 @@
 
 **راستی‌آزمایی 5a:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۰ فایل / ۸۵ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۳۸ تست**، ۴۱.۶ ثانیه).
 
+### Phase 5b — اعلان‌ها ✅ تکمیل و راستی‌آزمایی‌شده
+
+- `src/services/notifications.service.ts` — سرویس اعلان: درج best-effort (`insertNotifications` با catch و log؛ شکست اعلان عملیات اصلی Auditشده را ناموفق نمی‌کند)، `notifyNewsSubmitted` (به همه بررسی‌کنندگان فعال دارای `canReviewContent("NEWS")` به‌جز اقدام‌کننده)، `notifyNewsReviewed` (APPROVE → `NEWS_PUBLISHED`، REJECT → `NEWS_REJECTED`، REQUEST_CHANGES → `CHANGES_REQUESTED`؛ برای نویسنده؛ خود-اعلان ساخته نمی‌شود)، `listNotifications` (صفحه‌بندی ۱۵تایی + فیلتر خوانده‌نشده + unreadCount + نام actor)، `countUnreadNotifications`، `markNotificationRead` و `markAllNotificationsRead` (همیشه با فیلتر `recipientId` → بدون دسترسی به اعلان دیگران).
+- `src/lib/actions/notification.actions.ts` — `getUnreadNotificationCountAction` (برای polling؛ بدون نشست `ok:false`)، `markNotificationReadAction`، `markAllNotificationsReadAction`.
+- `src/components/admin/notification-bell.tsx` — زنگ نوار بالا: polling هر ۳۰ ثانیه فقط وقتی تب نمایان است + بازخوانی هنگام focus/visibilitychange/رویداد `notifications:changed`؛ Badge فارسی `data-testid="notification-badge"`؛ aria-label و title وضعیت خوانده‌نشده را با متن و رنگ منتقل می‌کنند.
+- `src/components/admin/notification-actions.tsx` — دکمه‌های «خوانده شد» و «خواندن همه» با `router.refresh()` + dispatch رویداد همگام‌سازی + توست.
+- `src/components/admin/notification-meta.ts` — برچسب/رنگ نوع اعلان‌ها.
+- `src/app/admin/(panel)/notifications/page.tsx` — صفحه واقعی اعلان‌ها: فیلتر همه/خوانده‌نشده، کارت‌های خوانده‌نشده با نشانگر `data-unread`، لینک «مشاهده» به خبر، صفحه‌بندی، EmptyState.
+- `src/lib/actions/news.actions.ts` — emit اعلان پس از `runAuditedWrite` در `submitNewsForReviewAction` و `reviewNewsAction` (+ `revalidatePath("/admin/notifications")`).
+- `panel-nav.ts` — placeholder از «اعلان‌ها» برداشته شد؛ `admin-shell.tsx` زنگ قدیمی با `NotificationBell` جایگزین شد.
+- E2E: `tests/e2e/global-setup.ts` پاک‌سازی هدفمند اعلان‌های حساب‌های تستی؛ تست گردش کاری گسترش یافت (زنگ ویرایشگر پس از ارسال = ۱؛ زنگ نویسنده پس از درخواست اصلاح = ۱؛ مشاهده یادداشت در صفحه اعلان‌ها؛ «خوانده شد»؛ اعلان انتشار + فیلتر خوانده‌نشده + «خواندن همه»).
+- **محدودیت‌ها:** اعلان‌ها تراکنشی با Audit نیستند (best-effort پس از commit)؛ نوع `NEWS_APPROVED` فعلاً استفاده نمی‌شود چون تأیید در گردش فعلی همان انتشار است؛ اعلان‌های حساب کاربری (`ACCOUNT_CREATED`/`PERMISSIONS_CHANGED`/`ACCOUNT_DISABLED`) هنوز emit نمی‌شوند (در گام‌های بعدی در صورت نیاز).
+
+**راستی‌آزمایی 5b:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۰ فایل / ۸۵ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۳۸ تست**، ۴۹.۸ ثانیه).
+
 ### باقی‌مانده فاز ۵
 
-- **5b:** اعلان‌ها (submit/approve/reject/revision/publish) + صفحه `/admin/notifications` + polling سبک در نوار بالا (bell فعلاً title «به‌زودی» دارد) + emit از اکشن‌های گردش کاری
 - **5c:** CRUD کامل اطلاعیه‌ها و رویدادها (+ صفحات عمومی؟)
 - **5d:** دسته‌های آموزشی + لینک‌های سریع (ترتیب/فعال‌سازی/تجمیع عمومی به‌جای `src/content/fields.ts` و `src/content/site.ts`)
 - **5e:** کتابخانه مدیا (آداپتور موجود؛ لیست/جستجو/فیلتر/پیش‌نمایش/متادیتا/کاربرد؛ محافظ حذف مدیای در حال استفاده)
@@ -131,3 +146,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۵) + `build` + `test:e2e` (۳۷ تست، ۴۰.۱ ثانیه) پس از Phase 4b | ✅ همه سبز |
 | ۲۰۲۶‑۱۲‑۲۵ | checkpoint Phase 4b → commit `33bd4eb` | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5a: پنل گردش کاری خبر + یادداشت اجباری بررسی + تست E2E؛ typecheck/lint/۸۵ unit/build/۳۸ E2E | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | Phase 5b: اعلان‌ها (سرویس/اکشن/صفحه/زنگ polling) + emit از گردش خبر + تست E2E؛ typecheck/lint/۸۵ unit/build/۳۸ E2E | ✅ |

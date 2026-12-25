@@ -1,6 +1,18 @@
 import { parseContent } from "@/lib/utils/content";
+import { sanitizeRichHtml } from "@/lib/content/rich-text";
 
-export function NewsContent({ content }: { content: string }) {
+/**
+ * نمایش متن کامل خبر/اطلاعیه/رویداد.
+ * - قالب «html»: ابتدا در سمت سرور با فهرست مجاز سخت‌گیرانه پاک‌سازی و سپس رندر می‌شود (دفاع در عمق).
+ * - قالب «plain» یا قدیمی: با تجزیه‌گر بلوک‌های متنی و بدون HTML خام رندر می‌شود.
+ */
+export function NewsContent({ content, contentFormat }: { content: string; contentFormat?: string }) {
+  if (contentFormat === "html") {
+    const clean = sanitizeRichHtml(content);
+    if (!clean) return null;
+    return <div className="rich-content" dangerouslySetInnerHTML={{ __html: clean }} />;
+  }
+
   const blocks = parseContent(content);
   return (
     <div className="space-y-6 text-[1.05rem] leading-[2.15]">

@@ -11,6 +11,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { canEditContent, canPublishContent, canReviewContent } from "@/lib/auth/permissions";
 import { getAdminEntryById } from "@/services/admin-content.service";
 import { formatJalaliDate } from "@/lib/utils/persian";
+import { contentToEditorHtml } from "@/lib/content/rich-text";
 
 export const metadata: Metadata = { title: "ویرایش رویداد" };
 
@@ -71,7 +72,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
             title: entry.title,
             slug: entry.slug,
             summary: entry.summary,
-            content: entry.content,
+            content: contentToEditorHtml(entry.content, entry.contentFormat),
+            contentFormat: "html",
             image: entry.image ?? "",
             startAt: entry.startAt ? entry.startAt.toISOString() : "",
             endAt: entry.endAt ? entry.endAt.toISOString() : "",

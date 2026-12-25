@@ -73,6 +73,8 @@ export const SERVICES: ServiceLink[] = [
 export const NAV_LINKS = [
   { href: "/", label: "خانه" },
   { href: "/news", label: "اخبار و اطلاعیه‌ها" },
-  { href: "/#fields", label: "حوزه‌های آموزشی" },
-  { href: "/#services", label: "خدمات و سامانه‌ها" },
+  { href: "/announcements", label: "اطلاعیه‌ها" },
+  { href: "/events", label: "رویدادها" },
+  { href: "/#fields", label: "حوزه‌ها" },
+  { href: "/#services", label: "سامانه‌ها" },
 ] as const;

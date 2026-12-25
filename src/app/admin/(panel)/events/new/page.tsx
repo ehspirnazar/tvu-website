@@ -28,6 +28,7 @@ export default async function NewEventPage() {
           slug: "",
           summary: "",
           content: "",
+          contentFormat: "html",
           image: "",
           startAt: "",
           endAt: "",

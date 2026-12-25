@@ -20,7 +20,7 @@ export default async function NewNewsPage() {
         mode="create"
         categories={categories}
         canPublish={canPublishContent(admin, "NEWS")}
-        defaultValues={{ title: "", slug: "", excerpt: "", content: "", image: "", publisher: "روابط عمومی دانشگاه", categoryId: "", status: "DRAFT", isFeatured: false }}
+        defaultValues={{ title: "", slug: "", excerpt: "", content: "", contentFormat: "html", image: "", publisher: "روابط عمومی دانشگاه", categoryId: "", status: "DRAFT", isFeatured: false }}
       />
     </>
   );

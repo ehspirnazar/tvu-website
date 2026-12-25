@@ -16,6 +16,7 @@ type EntryDoc = {
   slug: string;
   summary: string;
   content: string;
+  contentFormat?: "plain" | "html";
   image: string | null;
   status: NewsStatus;
   authorId: Types.ObjectId;
@@ -64,6 +65,7 @@ export type AdminEntryListItem = {
 export type AdminEntryDetail = AdminEntryListItem & {
   summary: string;
   content: string;
+  contentFormat: "plain" | "html";
   image: string | null;
   authorId: string;
   submittedAt: Date | null;
@@ -136,7 +138,7 @@ export async function getAdminEntryById(kind: ContentKind, id: string): Promise<
   const doc = await model
     .findOne({ _id: id, deletedAt: null })
     .select(
-      "title slug summary content image status authorId updatedById submittedAt reviewedById reviewedAt reviewNote publishedAt createdAt updatedAt priority isPinned expiresAt startAt endAt location",
+      "title slug summary content contentFormat image status authorId updatedById submittedAt reviewedById reviewedAt reviewNote publishedAt createdAt updatedAt priority isPinned expiresAt startAt endAt location",
     )
     .lean<EntryDoc | null>();
   if (!doc) return null;
@@ -148,6 +150,7 @@ export async function getAdminEntryById(kind: ContentKind, id: string): Promise<
     slug: doc.slug,
     summary: doc.summary,
     content: doc.content,
+    contentFormat: doc.contentFormat ?? "plain",
     image: doc.image ?? null,
     status: doc.status,
     authorId: doc.authorId.toString(),

@@ -14,6 +14,7 @@ type LeanNews = {
   slug: string;
   excerpt: string;
   content: string;
+  contentFormat?: "plain" | "html";
   image: string | null;
   publisher: string;
   status: NewsStatus;
@@ -95,6 +96,7 @@ export async function getAdminNewsById(id: string) {
     slug: doc.slug,
     excerpt: doc.excerpt,
     content: doc.content,
+    contentFormat: doc.contentFormat ?? "plain",
     image: doc.image ?? null,
     publisher: doc.publisher,
     status: doc.status,

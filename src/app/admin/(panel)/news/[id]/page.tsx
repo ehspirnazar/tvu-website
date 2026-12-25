@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { canEditContent, canPublishContent, canReviewContent } from "@/lib/auth/permissions";
 import { getAdminNewsById, listCategories } from "@/services/admin-news.service";
 import { formatJalaliDate } from "@/lib/utils/persian";
+import { contentToEditorHtml } from "@/lib/content/rich-text";
 import { NEWS_STATUS_LABELS } from "@/lib/news/workflow";
 import type { NewsStatus } from "@/models/enums";
 
@@ -75,7 +76,8 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
             title: news.title,
             slug: news.slug,
             excerpt: news.excerpt,
-            content: news.content,
+            content: contentToEditorHtml(news.content, news.contentFormat),
+            contentFormat: "html",
             image: news.image ?? "",
             publisher: news.publisher,
             categoryId: news.categoryId,

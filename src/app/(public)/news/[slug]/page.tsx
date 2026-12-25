@@ -87,7 +87,7 @@ export default async function NewsDetailPage({ params }: Props) {
       </div>
 
       <div className="mx-auto mt-10 max-w-3xl sm:mt-12">
-        <NewsContent content={news.content} />
+        <NewsContent content={news.content} contentFormat={news.contentFormat} />
         <div className="mt-12">
           <ButtonLink href="/news" variant="secondary">
             <ArrowRight className="size-4" aria-hidden="true" />

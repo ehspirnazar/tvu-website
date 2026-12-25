@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { Types, type Model } from "mongoose";
 import { connectDB } from "@/lib/db/mongoose";
 import { Announcement, Event } from "@/models";
-import type { AnnouncementPriority, NewsStatus } from "@/models/enums";
+import type { AnnouncementPriority, ContentFormat, NewsStatus } from "@/models/enums";
 import { assertAdmin, PasswordChangeRequiredError, UnauthorizedError } from "@/lib/auth/session";
 import {
   canCreateContent,
@@ -24,6 +24,7 @@ import { normalizePersian } from "@/lib/utils/persian";
 import { isDuplicateKeyError } from "@/lib/db/errors";
 import { isReviewDecision, nextStatusForReview } from "@/lib/news/workflow";
 import { CONTENT_KIND_META, isContentKind, type ContentKind } from "@/lib/content/kinds";
+import { prepareStoredContent } from "@/lib/content/rich-text";
 import { notifyContentReviewed, notifyContentSubmitted } from "@/services/notifications.service";
 
 type EntryDoc = {
@@ -78,6 +79,7 @@ function clean(input: unknown) {
     slug: str("slug"),
     summary: str("summary"),
     content: str("content"),
+    contentFormat: raw.contentFormat,
     image: str("image"),
     status: raw.status,
     priority: raw.priority,
@@ -94,6 +96,8 @@ type NormalizedEntry = {
   slug: string;
   summary: string;
   content: string;
+  contentText: string;
+  contentFormat: ContentFormat;
   image: string;
   status: "DRAFT" | "PUBLISHED";
   announcement?: { priority: AnnouncementPriority; isPinned: boolean; expiresAt: Date | null };
@@ -111,13 +115,14 @@ function parseEntry(
       return { ok: false, fieldErrors: zodFieldErrors(parsed.error), message: "ورودی‌ها را بررسی کنید." };
     }
     const d = parsed.data;
+    const prepared = prepareStoredContent(d.contentFormat, d.content);
     return {
       ok: true,
       data: {
         title: d.title,
         slug: d.slug,
         summary: d.summary,
-        content: d.content,
+        ...prepared,
         image: d.image,
         status: d.status,
         announcement: {
@@ -133,13 +138,14 @@ function parseEntry(
     return { ok: false, fieldErrors: zodFieldErrors(parsed.error), message: "ورودی‌ها را بررسی کنید." };
   }
   const d = parsed.data;
+  const prepared = prepareStoredContent(d.contentFormat, d.content);
   return {
     ok: true,
     data: {
       title: d.title,
       slug: d.slug,
       summary: d.summary,
-      content: d.content,
+      ...prepared,
       image: d.image,
       status: d.status,
       event: {
@@ -157,8 +163,8 @@ function entryFields(e: NormalizedEntry) {
     slug: e.slug,
     summary: e.summary,
     content: e.content,
-    contentText: e.content,
-    contentFormat: "plain" as const,
+    contentText: e.contentText,
+    contentFormat: e.contentFormat,
     image: e.image || null,
     status: e.status,
     ...(e.announcement
@@ -190,6 +196,7 @@ function snapshotOf(kind: ContentKind, doc: EntryDoc) {
           location: doc.location ?? null,
         }),
     contentLength: doc.content.length,
+    contentFormat: doc.contentFormat ?? "plain",
     contentHash: createHash("sha256").update(doc.content).digest("hex").slice(0, 16),
   };
 }
@@ -219,6 +226,7 @@ function snapshotOfInput(kind: ContentKind, e: NormalizedEntry, publishedAt: Dat
         }
       : {}),
     contentLength: e.content.length,
+    contentFormat: e.contentFormat,
     contentHash: createHash("sha256").update(e.content).digest("hex").slice(0, 16),
   };
 }

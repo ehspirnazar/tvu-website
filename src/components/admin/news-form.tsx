@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Save, Wand2 } from "lucide-react";
 import { Alert, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { NewsImage } from "@/components/news/news-image";
+import { RichTextEditor } from "./rich-text-editor";
 import { newsSchema, type NewsInput } from "@/lib/validations/news";
 import { createNewsAction, updateNewsAction } from "@/lib/actions/news.actions";
 import { slugify } from "@/lib/utils/slug";
@@ -91,10 +92,25 @@ export function NewsForm({
           label="متن کامل"
           htmlFor="content"
           error={e("content")}
-          hint="پاراگراف‌ها را با یک خط خالی جدا کنید. «## عنوان» زیرعنوان و خطوطِ شروع‌شده با «- » فهرست می‌سازند. HTML پذیرفته نمی‌شود."
+          hint="با ابزارهای بالای ویرایشگر متن را قالب‌بندی کنید: زیرعنوان، فهرست، پیوند و نقل‌قول. محتوا پیش از ذخیره در سرور پاک‌سازی امن می‌شود."
           required
         >
-          <Textarea id="content" rows={14} invalid={!!errors.content} {...a("content")} {...register("content")} />
+          <Controller
+            control={control}
+            name="content"
+            render={({ field }) => (
+              <RichTextEditor
+                id="content"
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                invalid={!!errors.content}
+                describedBy={errors.content ? "content-error" : undefined}
+                ariaLabel="متن کامل خبر"
+              />
+            )}
+          />
+          <input type="hidden" {...register("contentFormat")} />
         </Field>
       </div>
 

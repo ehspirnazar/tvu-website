@@ -37,3 +37,30 @@ export async function loginAsAdmin(page: Page) {
   await login(page);
   await expect(page).toHaveURL(/\/admin\/dashboard/);
 }
+
+/**
+ * پر کردن ویرایشگر غنی از طریق نوار ابزار: پاراگراف آغازین، زیرعنوان سطح دو،
+ * فهرست نشانه‌دار و پاراگراف پایانی. برای آزمون‌های قدیمی که فقط به متن معتبر نیاز دارند
+ * می‌توان از fill روی #content با یک پاراگراف ساده استفاده کرد.
+ */
+export async function fillRichContent(
+  page: Page,
+  opts: { lead: string; heading: string; items: string[]; closing: string },
+) {
+  const editor = page.locator("#content");
+  await editor.click();
+  await page.keyboard.type(opts.lead);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "زیرعنوان (سطح دو)" }).click();
+  await page.keyboard.type(opts.heading);
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "فهرست نشانه‌دار" }).click();
+  for (const item of opts.items) {
+    await page.keyboard.type(item);
+    await page.keyboard.press("Enter");
+  }
+  // Enter دوباره روی مورد خالی، از فهرست خارج می‌شود
+  await page.keyboard.press("Enter");
+  await page.keyboard.type(opts.closing);
+}

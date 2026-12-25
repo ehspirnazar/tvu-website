@@ -27,6 +27,7 @@ import { isObjectId } from "@/lib/utils/object-id";
 import { normalizePersian } from "@/lib/utils/persian";
 import { isDuplicateKeyError } from "@/lib/db/errors";
 import { isReviewDecision, nextStatusForReview } from "@/lib/news/workflow";
+import { prepareStoredContent } from "@/lib/content/rich-text";
 import { notifyNewsReviewed, notifyNewsSubmitted } from "@/services/notifications.service";
 
 type ExistingNews = {
@@ -35,6 +36,8 @@ type ExistingNews = {
   slug: string;
   excerpt: string;
   content: string;
+  contentText?: string;
+  contentFormat?: "plain" | "html";
   image: string | null;
   publisher: string;
   status: NewsStatus;
@@ -66,6 +69,7 @@ function clean(input: unknown) {
     slug: str("slug"),
     excerpt: str("excerpt"),
     content: str("content"),
+    contentFormat: raw.contentFormat,
     image: str("image"),
     publisher: str("publisher"),
     categoryId: raw.categoryId,
@@ -105,6 +109,7 @@ export async function createNewsAction(input: unknown): Promise<ActionResult<{ i
     if (data.status === "PUBLISHED" && !canPublishContent(admin, "NEWS")) {
       return { ok: false, fieldErrors: ERR_PUBLISH };
     }
+    const prepared = prepareStoredContent(data.contentFormat, data.content);
     await connectDB();
     const ip = getClientIp(await headers());
 
@@ -121,7 +126,7 @@ export async function createNewsAction(input: unknown): Promise<ActionResult<{ i
       title: data.title,
       slug: data.slug,
       excerpt: data.excerpt,
-      content: data.content,
+      content: prepared.content,
       image: data.image || null,
       publisher: data.publisher,
       status: data.status,
@@ -143,8 +148,8 @@ export async function createNewsAction(input: unknown): Promise<ActionResult<{ i
           const created = await News.create({
             _id: entityId,
             ...snapshotInput,
-            contentText: data.content,
-            contentFormat: "plain",
+            contentText: prepared.contentText,
+            contentFormat: prepared.contentFormat,
             categoryId: new Types.ObjectId(data.categoryId),
             authorId: new Types.ObjectId(admin.id),
             updatedById: new Types.ObjectId(admin.id),
@@ -172,6 +177,7 @@ export async function updateNewsAction(id: string, input: unknown): Promise<Acti
     const parsed = newsSchema.safeParse(clean(input));
     if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error), message: "ورودی‌ها را بررسی کنید." };
     const data = parsed.data;
+    const prepared = prepareStoredContent(data.contentFormat, data.content);
     await connectDB();
     const ip = getClientIp(await headers());
 
@@ -216,7 +222,7 @@ export async function updateNewsAction(id: string, input: unknown): Promise<Acti
       title: data.title,
       slug: data.slug,
       excerpt: data.excerpt,
-      content: data.content,
+      content: prepared.content,
       image: data.image || null,
       publisher: data.publisher,
       status: data.status,
@@ -244,9 +250,9 @@ export async function updateNewsAction(id: string, input: unknown): Promise<Acti
                 title: data.title,
                 slug: data.slug,
                 excerpt: data.excerpt,
-                content: data.content,
-                contentText: data.content,
-                contentFormat: "plain",
+                content: prepared.content,
+                contentText: prepared.contentText,
+                contentFormat: prepared.contentFormat,
                 image: data.image || null,
                 publisher: data.publisher,
                 categoryId: new Types.ObjectId(data.categoryId),

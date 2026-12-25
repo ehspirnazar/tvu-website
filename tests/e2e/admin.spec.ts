@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Types } from "mongoose";
 import { AdminUser, AuditLog, AuditLogImmutableError, MediaAsset, News, NewsCategory, SiteSettings } from "../../src/models";
 import { getStorageAdapter } from "../../src/lib/storage";
-import { ADMIN, login, loginAsAdmin, resetLoginAttempts, withE2EDb } from "./helpers";
+import { ADMIN, fillRichContent, login, loginAsAdmin, resetLoginAttempts, withE2EDb } from "./helpers";
 
 test.beforeEach(async () => {
   await resetLoginAttempts();
@@ -104,7 +104,12 @@ test.describe("پنل مدیریت: CRUD اخبار + لاگ", () => {
     await page.locator("#title").fill(title);
     await expect(page.locator("#slug")).not.toHaveValue("");
     await page.locator("#excerpt").fill("این یک خلاصه آزمایشی برای بررسی چرخه کامل مدیریت خبر است.");
-    await page.locator("#content").fill("این متن کامل آزمایشی است.\n\n## زیرعنوان\n- مورد اول\n- مورد دوم\n\nپاراگراف پایانی برای رسیدن به طول لازم متن خبر.");
+    await fillRichContent(page, {
+      lead: "این متن کامل آزمایشی است.",
+      heading: "زیرعنوان",
+      items: ["مورد اول", "مورد دوم"],
+      closing: "پاراگراف پایانی برای رسیدن به طول لازم متن خبر.",
+    });
     await page.locator("#categoryId").selectOption({ label: "اطلاعیه" });
     await page.getByRole("button", { name: "ایجاد خبر" }).click();
     await expect(page).toHaveURL(/\/admin\/news$/);
@@ -225,9 +230,9 @@ test.describe("گردش کاری خبر", () => {
     await expect(page.locator("#status option[value=PUBLISHED]")).toHaveCount(0);
     await page.locator("#title").fill(newsTitle);
     await page.locator("#excerpt").fill("این خلاصه آزمایشی برای بررسی گردش کاری خبر در پنل مدیریت است.");
-    await page.locator("#content").fill(
-      "این متن کامل آزمایشی برای گردش کاری خبر است.\n\n## بخش اول\n- مورد اول\n- مورد دوم\n\nپاراگراف پایانی برای رسیدن به حداقل طول متن خبر.",
-    );
+    await page
+      .locator("#content")
+      .fill("این متن کامل آزمایشی برای گردش کاری خبر است و طول کافی برای اعتبارسنجی و انتشار دارد.");
     await page.locator("#categoryId").selectOption({ label: "اطلاعیه" });
     await page.getByRole("button", { name: "ایجاد خبر" }).click();
     await expect(page).toHaveURL(/\/admin\/news$/);
@@ -397,7 +402,7 @@ test.describe("اطلاعیه‌ها و رویدادها", () => {
     await page.locator("#summary").fill("این خلاصه آزمایشی برای رویداد پنل مدیریت است.");
     await page
       .locator("#content")
-      .fill("این متن کامل آزمایشی برای رویداد است.\n\n## برنامه\n- سخنرانی\n- پرسش و پاسخ\n\nپاراگراف پایانی برای رسیدن به حداقل طول متن رویداد.");
+      .fill("این متن کامل آزمایشی برای رویداد است و طول کافی برای اعتبارسنجی و انتشار دارد.");
     await page.locator("#startAt").fill("2027-02-10T09:00");
     await page.locator("#endAt").fill("2027-02-10T11:30");
     await page.locator("#location").fill("تالار اصلی دانشگاه");

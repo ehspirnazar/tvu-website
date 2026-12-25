@@ -28,6 +28,7 @@ export default async function NewAnnouncementPage() {
           slug: "",
           summary: "",
           content: "",
+          contentFormat: "html",
           image: "",
           priority: "normal",
           isPinned: false,

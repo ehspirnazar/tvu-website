@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SLUG_REGEX } from "@/lib/utils/slug";
 import { ANNOUNCEMENT_PRIORITIES } from "@/models/enums";
+import { contentFormatRule, contentTextLength } from "@/lib/validations/content-format";
 
 export const imageRule = z
   .string()
@@ -30,28 +31,36 @@ const summaryRule = z
   .min(20, "خلاصه باید دست‌کم ۲۰ کاراکتر باشد.")
   .max(320, "خلاصه نباید بیشتر از ۳۲۰ کاراکتر باشد.");
 
-const contentRule = z
-  .string()
-  .trim()
-  .min(50, "متن کامل باید دست‌کم ۵۰ کاراکتر باشد.")
-  .max(20000, "متن بیش از حد طولانی است.");
+const contentRule = z.string().trim().max(20000, "متن بیش از حد طولانی است.");
 
 const statusRule = z.enum(["DRAFT", "PUBLISHED"], { error: "وضعیت انتشار نامعتبر است." });
 
 const optionalDateRule = (message: string) =>
   z.string().trim().refine((v) => v === "" || !Number.isNaN(Date.parse(v)), message);
 
-export const announcementSchema = z.object({
-  title: titleRule,
-  slug: slugRule,
-  summary: summaryRule,
-  content: contentRule,
-  image: imageRule,
-  priority: z.enum(ANNOUNCEMENT_PRIORITIES, { error: "اولویت اطلاعیه نامعتبر است." }),
-  isPinned: z.boolean(),
-  expiresAt: optionalDateRule("تاریخ انقضا نامعتبر است."),
-  status: statusRule,
-});
+function checkMinContent(
+  val: { content: string; contentFormat?: "plain" | "html" },
+  ctx: z.RefinementCtx,
+) {
+  if (contentTextLength(val.content, val.contentFormat) < 50) {
+    ctx.addIssue({ code: "custom", path: ["content"], message: "متن کامل باید دست‌کم ۵۰ کاراکتر باشد." });
+  }
+}
+
+export const announcementSchema = z
+  .object({
+    title: titleRule,
+    slug: slugRule,
+    summary: summaryRule,
+    content: contentRule,
+    contentFormat: contentFormatRule,
+    image: imageRule,
+    priority: z.enum(ANNOUNCEMENT_PRIORITIES, { error: "اولویت اطلاعیه نامعتبر است." }),
+    isPinned: z.boolean(),
+    expiresAt: optionalDateRule("تاریخ انقضا نامعتبر است."),
+    status: statusRule,
+  })
+  .superRefine(checkMinContent);
 
 export type AnnouncementInput = z.infer<typeof announcementSchema>;
 
@@ -61,6 +70,7 @@ export const eventSchema = z
     slug: slugRule,
     summary: summaryRule,
     content: contentRule,
+    contentFormat: contentFormatRule,
     image: imageRule,
     startAt: z.string().trim().refine((v) => v !== "" && !Number.isNaN(Date.parse(v)), "تاریخ و ساعت شروع رویداد را وارد کنید."),
     endAt: optionalDateRule("تاریخ پایان نامعتبر است."),
@@ -71,6 +81,7 @@ export const eventSchema = z
     if (val.endAt && Date.parse(val.endAt) <= Date.parse(val.startAt)) {
       ctx.addIssue({ code: "custom", path: ["endAt"], message: "تاریخ پایان باید بعد از تاریخ شروع باشد." });
     }
+    checkMinContent(val, ctx);
   });
 
 export type EventInput = z.infer<typeof eventSchema>;

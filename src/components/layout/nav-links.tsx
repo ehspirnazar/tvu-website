@@ -22,11 +22,11 @@ export function NavLinks({ onNavigate, orientation = "row" }: { onNavigate?: () 
               className={cn(
                 "group relative block rounded-md font-semibold transition-colors",
                 orientation === "row"
-                  ? "px-3.5 py-2 text-[0.92rem] text-soft hover:bg-sunken hover:text-ink aria-[current=page]:text-ink"
+                  ? "px-2.5 py-2 text-[0.92rem] text-soft hover:bg-sunken hover:text-ink aria-[current=page]:text-ink"
                   : "flex items-center justify-between gap-4 py-4 text-xl font-extrabold text-ink hover:text-teal",
                 orientation === "row" &&
                   active &&
-                  "text-ink after:absolute after:inset-x-3 after:-bottom-3 after:h-0.5 after:rounded-full after:bg-amber",
+                  "text-ink after:absolute after:inset-x-2.5 after:-bottom-3 after:h-0.5 after:rounded-full after:bg-amber",
               )}
             >
               {orientation === "column" ? (

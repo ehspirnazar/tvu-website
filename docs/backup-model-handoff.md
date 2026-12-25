@@ -289,6 +289,35 @@
 
 **محدودیت‌های 5g:** ویرایشگر فقط قالب‌بندی محدود (زیرعنوان ۲/۳، فهرست، نقل‌قول، پیوند، پررنگ/مورب/زیرخط/خط‌خورده) دارد؛ تصویر/جدول/ویدئو داخل متن پشتیبانی نمی‌شود؛ در حالت demo فهرست اطلاعیه‌ها/رویدادها خالی است (fixtureها در Phase 6)؛ جست‌وجوی عمومی روی `contentText` با regex ساده و بدون ایندکس متنی است؛ تبدیل محتوای قدیمی به html در اولین ویرایش برگشت‌پذیر نیست (ولی نمایش یکسان است)؛ آزمون دسترس‌پذیری خودکار (axe) برای ویرایشگر اضافه نشده است.
 
+## Phase 6 — حالت demo فقط‌خواندنی و سازگاری Vercel (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/demo/guard.ts` — `DEMO_READ_ONLY_CODE`، `DEMO_READ_ONLY_MESSAGE`، `DemoReadOnlyError`، `assertNotDemoMode()`، `demoReadOnlyResult()`.
+- `src/lib/demo/fixtures.ts` — هویت `DEMO_ADMIN`، دسته‌ها/اخبار/اطلاعیه‌ها/رویدادها/لاگ‌های Audit نمونه قطعی + `getDemoPublicNews/Announcements/Events` + `demoMatchesQuery`.
+- `src/components/admin/demo-unavailable.tsx` — وضعیت مشترک بخش‌های غیرفعال پنل در demo (`data-testid="demo-unavailable"`).
+- `playwright.demo.config.ts`، `scripts/run-demo-e2e.mjs` — بیلد و E2E حالت demo روی پورت ۳۲۰۰ بدون `MONGODB_URI` (`npm run test:e2e:demo`).
+- `tests/unit/demo.test.ts` (۱۵ تست)، `tests/unit/demo-actions.test.ts` (۵ تست)، `tests/e2e-demo/demo.spec.ts` (۱۳ تست).
+
+فایل‌های ویرایش‌شده:
+- `src/lib/validations/common.ts` — `code?: string` اختیاری در شاخه خطای `ActionResult`.
+- `src/services/news.service.ts`، `public-announcements.service.ts`، `public-events.service.ts`، `admin-news.service.ts`، `src/app/sitemap.ts` — شاخه‌های demo با fixture؛ داشبورد `total=6, published=5, drafts=1, featured=1, recentActivityCount=6`.
+- `src/lib/auth/session.ts` — `getAdmin()` در demo هویت `DEMO_ADMIN` را بدون `auth()`/`connectDB()` برمی‌گرداند؛ `src/proxy.ts` عبور `/admin/*` در demo بدون کوکی؛ `src/lib/auth/index.ts` `authorize()` در demo فوراً `null`.
+- `src/app/admin/login/page.tsx` — صفحه اطلاع‌رسانی `demo-login-notice` به‌جای فرم ورود.
+- `src/components/admin/admin-shell.tsx`، `src/app/admin/(panel)/layout.tsx`، `src/app/admin/(panel)/dashboard/page.tsx` — پوسته/داشبورد فقط‌خواندنی (بنر `demo-readonly-banner`، بج، حذف زنگ/منوی حساب/خروج/دکمه ایجاد، میانبرهای عمومی).
+- ۲۳ صفحه غیر داشبورد `src/app/admin/(panel)/**/page.tsx` — شاخه زودهنگام `isDemoMode()` و رندر `DemoUnavailable` پیش از هر سرویس/صلاحیت (`settings` همچنان `ComingSoon` بدون DB است).
+- ۹ فایل `src/lib/actions/*.actions.ts` — مسدودسازی زودهنگام همه ۲۸ اکشن نوشتنی/احراز هویت؛ پاسخ یکنواخت `{ ok:false, code:"DEMO_READ_ONLY", message }` (۲۷ اکشن)، `logoutAction` هدایت به `/admin/login`، `getUnreadNotificationCountAction` مقدار `{ count: 0 }` بدون DB.
+- `src/app/api/media/[...key]/route.ts` — در demo همیشه ۴۰۴ بدون خواندن storage؛ `src/lib/storage/local.ts` — `assertNotDemoMode()` در `save/delete`؛ `src/lib/audit/engine.ts` — `assertNotDemoMode()` در `beginPendingAudit`/`writeStandaloneAudit` پیش از `connectDB()`.
+
+**راستی‌آزمایی Phase 6:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۷ فایل / ۱۷۰ تست) · بیلد demo بدون `MONGODB_URI` ✅ · `npm run test:e2e:demo` ✅ (۱۳ تست، ۱۰٫۸ ثانیه) · `npm run build` محلی ✅ · `npm run test:e2e` ✅ (۴۹ تست، ۱٫۳ دقیقه). checkpoint کد: `8740b3f93defff4a20f491d834c03c4048e4b34c`.
+
+**تصمیم‌ها/نکات:**
+- `getAdmin()` در demo یک هویت مصنوعی بدون مجوز برمی‌گرداند تا `requireAdmin`/`assertAdmin` موجود بدون تغییر کار کنند؛ مسدودسازی واقعی در لایه اکشن‌ها/سرویس‌ها/Storage/Audit است.
+- همه اکشن‌های نوشتنی در `guard()` زودهنگام یا ابتدای تابع پیش از parse/خواندن FormData پاسخ یکنواخت می‌دهند؛ تست‌های unit ماژول‌های Auth/DB را mock کرده‌اند تا هر تماس ناخواسته خطا دهد.
+- `/api/auth/*` در demo نشست ایجاد نمی‌کند (`authorize` → `null`)؛ POST مستقیم به callback اعتبارنامه هم در E2E بررسی شد.
+- `npm run test:e2e:demo` پوشه `.next` را با خروجی demo بازنویسی می‌کند؛ برای E2E محلی بعدی باید دوباره `npm run build` اجرا شود.
+
+**محدودیت‌های Phase 6:** فقط‌خواندنی بودن برنامه‌سطح است و دیتابیس در demo اصلاً متصل نمی‌شود؛ مسیر Auth.js برای اجرا `AUTH_SECRET` می‌خواهد (صفحات سایت/پنل demo مستقل از آن‌اند)؛ `/admin/settings` در demo صفحه «به‌زودی» است نه `DemoUnavailable`؛ آزمون E2E demo فقط دسکتاپ است و آزمون اختصاصی a11y ندارد؛ تاریخ‌های fixture ثابت‌اند (انقضای اطلاعیه کارگاه ۲۰۳۰‑۱۲‑۳۱)؛ کتابخانه رسانه/کاربران/اعلان‌ها/گزارش‌ها در demo داده واقعی ندارند.
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -298,9 +327,8 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 5g تکمیل و commit است** — checkpoint `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۵۰ unit/۴۹ E2E/build). Phase 5f در `bd0790c7547c110189f522a0bc5e263768175414` است. **فاز ۵ کامل شده است.**
-2. Phase 6: demo mode (fixtures قطعی شامل اطلاعیه/رویداد برای صفحات عمومی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
-3. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
+1. **Phase 6 تکمیل و commit است** — checkpoint کد `8740b3f93defff4a20f491d834c03c4048e4b34c`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۷۰ unit/۱۳ E2E demo/۴۹ E2E محلی/build/بیلد demo بدون `MONGODB_URI`). Phase 5g در `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac` است.
+2. Phase 7: QA نهایی (عملکرد/امنیت/کارایی/a11y/localization) + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + راهنمای استقرار (Vercel با `APP_MODE=demo` و `AUTH_SECRET` برای مسیر Auth.js).
 
 ## خطاهای شناخته‌شده / محدودیت‌ها
 
@@ -310,7 +338,7 @@
 - حذف واقعی کاربر در Phase 4b پیاده نشده (عمداً)؛ فقط غیرفعال‌سازی (`isActive`) موجود است.
 - ستون‌های «تصویر/آخرین ورود/فعالیت» در فهرست کاربران هنوز کامل نیست.
 - سایت عمومی حوزه‌ها/خدمات را از DB می‌خواند (Phase 5d)؛ داده‌های ثابت `fields.ts`/`SERVICES` فقط در حالت demo یا fallbackهای خارج از چیدمان عمومی (مثل `not-found`) استفاده می‌شوند.
-- demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.
+- حالت demo (Phase 6): فقط‌خواندنی بودن در سطح برنامه است (نه سطح دیتابیس) و در demo هیچ اتصال/نوشتنی به MongoDB/FS/Audit رخ نمی‌دهد؛ Auth.js برای مسیر `/api/auth/*` به `AUTH_SECRET` نیاز دارد؛ تاریخ‌های fixture ثابت (۲۰۳۰‑۱۲‑۳۱ برای انقضای یک اطلاعیه)؛ `/admin/settings` صفحه «به‌زودی» دارد؛ E2E demo فقط دسکتاپ و بدون a11y است.
 - کتابخانه رسانه (Phase 5e): محافظ حذف با بررسی کاربرد سرویس انجام می‌شود اما تراکنشی با ایجاد ارجاع هم‌زمان نیست؛ حذف فایل فیزیکی پس از Audit best-effort است؛ فقط ذخیره‌سازی محلی پشتیبانی می‌شود؛ آپلود به `experimental.serverActions.bodySizeLimit = "6mb"` وابسته است؛ بهینه‌سازی/تغییر اندازه/EXIF انجام نمی‌شود.
 - نمای سایت (Phase 5f): فقط SUPER_ADMIN؛ پالت‌ها سه enum ثابت (بدون رنگ سفارشی)؛ تصاویر فقط از کتابخانه رسانه (بدون URL دستی)؛ در demo مقدارهای پیش‌فرض ثابت؛ `entityId` جدول لاگ برای `SiteSettings` تصادفی است؛ تصویر OG ثابت `og-cover.png` است.
 - محتوای غنی (Phase 5g): ویرایشگر فقط قالب‌بندی محدود دارد (بدون تصویر/جدول/ویدئو درون متن)؛ محتوای قدیمی در اولین ویرایش به `html` تبدیل می‌شود؛ در demo فهرست اطلاعیه‌ها/رویدادها خالی است (fixture در Phase 6)؛ جست‌وجوی عمومی روی `contentText` با regex ساده است؛ آزمون a11y خودکار ویرایشگر اضافه نشده است.

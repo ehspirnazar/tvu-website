@@ -1,6 +1,6 @@
 # معماری پروژه — وب‌سایت دانشگاه ملی مهارت (نسخه ۲)
 
-این سند وضعیت واقعی کد را توصیف می‌کند (بررسی‌شده در تاریخ ۲۰۲۶‑۱۲‑۲۵)، نه آرزوهای طراحی.
+این سند وضعیت واقعی کد را توصیف می‌کند (بررسی‌شده در تاریخ ۲۰۲۶‑۱۲‑۲۶)، نه آرزوهای طراحی.
 
 ## پشته تکنولوژی
 
@@ -35,11 +35,13 @@ src/lib/auth/               session.ts (getAdmin/requireAdmin), permissions.ts
 src/lib/actions/            Server Actions: auth.actions, news.actions, profile.actions
 src/lib/news/               workflow.ts (وضعیت‌ها و قوانین گردش خبر)
 src/lib/audit/              engine — AuditLog به‌عنوان Pending Audit + runAuditedWrite + recovery
+src/lib/demo/               guard (DEMO_READ_ONLY) + fixtures قطعی حالت demo
 src/lib/storage/            آداپتور ذخیره‌سازی محلی (magic-bytes، 5MB، UUID، storage/uploads)
 src/lib/validations/        schemaهای zod برای ورودی‌ها
 src/services/               کوئری‌ها: news.service, admin-news.service, logs.service
-scripts/                    setup.ts, doctor.ts, seed.ts + scripts/lib (خروجی انگلیسی)
+scripts/                    setup.ts, doctor.ts, seed.ts, run-demo-e2e.mjs + scripts/lib (خروجی انگلیسی)
 tests/unit|integration|e2e  آزمون‌ها؛ E2E با دیتابیس tvu_website_v2_e2e_test
+tests/e2e-demo              E2E حالت demo بدون هیچ دیتابیس (playwright.demo.config.ts)
 ```
 
 ## تصمیم‌های کلیدی احراز هویت/امنیت
@@ -68,6 +70,10 @@ tests/unit|integration|e2e  آزمون‌ها؛ E2E با دیتابیس tvu_webs
 - `npm run db:seed`: فقط موارد غایب را می‌سازد؛ داده موجود را دست نمی‌زند.
 - تست‌ها فقط دیتابیس‌های با پسوند `_test` را می‌پذیرند (گارد در `env.ts` و تنظیمات vitest/playwright).
 
-## حالت demo (Phase 6 — هنوز پیاده نشده)
+## حالت demo (Phase 6 — پیاده‌سازی‌شده)
 
-- `APP_MODE=demo` فعلاً فقط در `env.ts` وجود دارد: `getMongoUri()` در demo مسدود است و `connectDB` خطای `DemoModeDatabaseError` می‌دهد. پیاده‌سازی کامل (fixtures قطعی، داشبورد read-only، مسدودسازی همه mutationها، بیلد Vercel بدون MONGODB_URI) هنوز انجام نشده است.
+- `APP_MODE=demo` در `src/lib/env.ts`: `getMongoUri()` در demo ممنوع است و `connectDB` خطای `DemoModeDatabaseError` می‌دهد؛ `MONGODB_URI` لازم نیست.
+- `src/lib/demo/fixtures.ts`: داده‌های نمونه قطعی (۶ خبر شامل ۱ پیش‌نویس، ۴ اطلاعیه شامل ۱ منقضی‌شده، ۴ رویداد شامل ۱ پیش‌نویس، ۴ دسته، ۶ لاگ Audit، مدیر نمایشی `DEMO_ADMIN`) با توابع فیلتر عمومی/انقضا/جست‌وجوی نرمال‌شده فارسی. سرویس‌های `news.service.ts`، `public-announcements.service.ts`، `public-events.service.ts`، `admin-news.service.ts` و `sitemap.ts` در demo بدون DB از fixtureها پاسخ می‌دهند؛ محتوای ثابت حوزه‌ها/خدمات و تنظیمات نمای سایت پیش‌فرض است.
+- پنل فقط‌خواندنی: `getAdmin()` در demo هویت مصنوعی `DEMO_ADMIN` (بدون رمز/مجوز) برمی‌گرداند؛ `proxy.ts` مسیرهای `/admin/*` را در demo بدون کوکی عبور می‌دهد؛ `authorize()` در Auth.js در demo فوراً `null` می‌دهد؛ `/admin/login` صفحه اطلاع‌رسانی بدون فرم است. `AdminShell` با `readOnly` بنر/بج نمایش می‌دهد و زنگ اعلان، منوی حساب و خروج را حذف می‌کند؛ داشبورد آمار fixture و میانبرهای عمومی دارد؛ سایر صفحات غیر داشبورد `DemoUnavailable` را پیش از هر سرویس/DB رندر می‌کنند (`/admin/settings` همان «به‌زودی» است).
+- مسدودسازی نوشتن: همه اکشن‌های نوشتنی/احراز هویت (`src/lib/actions/*.actions.ts`) پیش از هر تماس با Auth/DB/FS/FormData با `{ ok: false, code: "DEMO_READ_ONLY", message }` رد می‌شوند (خروج به `/admin/login` هدایت و شمارش اعلان `{ count: 0 }` برمی‌گردد). دفاع در عمق: `/api/media/[...key]` در demo ۴۰۴ می‌دهد، `LocalStorageAdapter.save/delete` و `beginPendingAudit`/`writeStandaloneAudit` با `assertNotDemoMode()` مسدودند.
+- تست‌ها: `tests/unit/demo.test.ts`، `tests/unit/demo-actions.test.ts` و `tests/e2e-demo/demo.spec.ts`؛ `npm run test:e2e:demo` با `playwright.demo.config.ts` و `scripts/run-demo-e2e.mjs` بیلد و تست را با `APP_MODE=demo` و بدون `MONGODB_URI` روی پورت ۳۲۰۰ اجرا می‌کند (پوشه `.next` را بازنویسی می‌کند؛ برای E2E محلی بعدی دوباره `npm run build` لازم است).

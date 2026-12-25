@@ -4,8 +4,8 @@
 
 ## وضعیت لحظه‌ای
 
-- **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 5 (CMS کامل) ✅ تکمیل (5a تا 5g). فاز بعد: Phase 6 (حالت demo read-only و سازگاری Vercel).
+- **تاریخ:** ۲۰۲۶‑۱۲‑۲۶
+- **فاز فعلی:** Phase 6 (حالت demo read-only + سازگاری Vercel) ✅ تکمیل. فاز بعد: Phase 7 (QA نهایی، README/استقرار).
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
@@ -18,6 +18,7 @@
 - **checkpoint Phase 5e:** `17498db7891396aefb81d1f4bf6da98375e0c4f5`
 - **checkpoint Phase 5f:** `bd0790c7547c110189f522a0bc5e263768175414`
 - **checkpoint Phase 5g:** `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`
+- **checkpoint Phase 6 (کد):** `8740b3f93defff4a20f491d834c03c4048e4b34c`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -190,10 +191,20 @@
 
 - موردی باقی نمانده است؛ 5a تا 5g (از جمله صفحات عمومی اطلاعیه‌ها/رویدادها و اعمال `expiresAt`) تکمیل و commit شده‌اند. فاز ۶ در ادامه می‌آید.
 
-## فاز ۶ — حالت demo read-only + سازگاری Vercel ⏳ شروع‌نشده
+## فاز ۶ — حالت demo read-only + سازگاری Vercel ✅ تکمیل و راستی‌آزمایی‌شده
 
-- fixtures قطعی مستقل از MongoDB؛ صفحات عمومی demo؛ داشبورد read-only؛ مسدودسازی server-side تمام mutationها؛ پاسخ خطای یکنواخت
-- بیلد demo بدون `MONGODB_URI`؛ تست‌های امنیتی (بدون Mongo/FS write/mutation/credential leak)
+**انجام‌شده:**
+- `src/lib/demo/guard.ts` — `DEMO_READ_ONLY_CODE = "DEMO_READ_ONLY"`، `DEMO_READ_ONLY_MESSAGE`، `DemoReadOnlyError`، `assertNotDemoMode()` و `demoReadOnlyResult()`؛ `ActionResult` در `src/lib/validations/common.ts` فیلد اختیاری `code?: string` گرفت (سازگار با عقب).
+- `src/lib/demo/fixtures.ts` — داده‌های نمونه قطعی و مستقل از MongoDB: ۴ دسته خبر، ۶ خبر (۵ منتشرشده شامل ۱ ویژه + ۱ پیش‌نویس)، ۴ اطلاعیه (۳ عمومی شامل ۱ سنجاق‌شده/فوری و ۱ منقضی‌شده در ۲۰۲۴)، ۴ رویداد (۳ عمومی + ۱ پیش‌نویس)، ۶ لاگ Audit و هویت `DEMO_ADMIN` (نقش ADMIN، بدون رمز و بدون مجوز). توابع `getDemoPublicNews/Announcements/Events` (فیلتر انتشار/حذف‌نشده/انقضا و مرتب‌سازی) و `demoMatchesQuery` (نرمال‌سازی فارسی/عربی، case-insensitive). تصاویر نمونه از SVGهای موجود `public/images/news-*.svg`.
+- سرویس‌های عمومی/داشبورد: شاخه‌های demo در `news.service.ts` (ویژه/خانه/فهرست با q+category+صفحه‌بندی/دسته‌ها با شمارش/جزئیات/مرتبط)، `public-announcements.service.ts` و `public-events.service.ts` (فهرست/جست‌وجو/صفحه‌بندی/جزئیات)، `admin-news.service.ts` (`getDashboardStats` با آمار نمونه: total 6، published 5، drafts 1، featured 1، recentActivityCount 6) و `sitemap.ts` (ورودی‌های ثابت + خبر/اطلاعیه/رویداد نمونه، بدون پیش‌نویس/منقضی). `public-content.service.ts` و `public-settings.service.ts` از قبل در demo خروجی ثابت/پیش‌فرض می‌دادند.
+- پنل فقط‌خواندنی: `getAdmin()` در demo بلافاصله هویت `DEMO_ADMIN` را بدون `auth()`/`connectDB()` برمی‌گرداند؛ `proxy.ts` در demo همه `/admin/*` را بدون کوکی عبور می‌دهد؛ `authorize()` در `src/lib/auth/index.ts` در demo فوراً `null` برمی‌گرداند (بدون DB/rate-limit). `AdminShell` پراپ `readOnly` گرفت: بنر `data-testid="demo-readonly-banner"`، بج «فقط‌خواندنی (Demo)»، حذف زنگ اعلان/منوی حساب/فرم خروج و فوتر ثابت. داشبورد آمار نمونه و میانبرهای عمومی نشان می‌دهد و دکمه «خبر جدید»/میانبر ایجاد را حذف می‌کند. همه صفحات غیر داشبورد پنل پیش از هر فراخوانی سرویس با `isDemoMode()` کامپوننت مشترک `DemoUnavailable` (`data-testid="demo-unavailable"`) را برمی‌گردانند (به‌جز `/admin/settings` که همان `ComingSoon` بدون DB است). `/admin/login` در demo صفحه اطلاع‌رسانی `demo-login-notice` بدون فرم ورود است.
+- مسدودسازی سمت سرور همه mutationها: ۲۸ اکشن نوشتنی/احراز هویت در ۹ فایل `src/lib/actions/*.actions.ts` پیش از هر تماس با Auth/DB/FS/FormData مسدود می‌شوند؛ ۲۷ اکشن (شامل `loginAction`) پاسخ یکنواخت `{ ok: false, code: "DEMO_READ_ONLY", message: ... }` می‌دهند و `DemoReadOnlyError` در catchها هم به همان پاسخ نگاشت می‌شود؛ `logoutAction` به `/admin/login` هدایت می‌شود؛ `getUnreadNotificationCountAction` (فقط‌خواندنی) بدون DB مقدار `{ count: 0 }` برمی‌گرداند. دفاع در عمق: `/api/media/[...key]` در demo همیشه ۴۰۴ بدون خواندن storage؛ `LocalStorageAdapter.save/delete` با `assertNotDemoMode()` رد می‌شوند؛ `beginPendingAudit`/`writeStandaloneAudit` در `src/lib/audit/engine.ts` پیش از `connectDB()` محافظت دارند؛ `connectDB` از قبل در demo خطای `DemoModeDatabaseError` می‌دهد.
+- تست‌ها: `tests/unit/demo.test.ts` (۱۵ تست: قطعی/یکتایی fixtureها، فیلتر عمومی/انقضا/پیش‌نویس، جست‌وجوی فارسی/عربی، سرویس‌های عمومی/داشبورد/نقشه سایت، محافظ guard، رد DB/Audit/Storage بدون نوشتن فایل) و `tests/unit/demo-actions.test.ts` (۵ تست: رد یکنواخت همه ۲۸ اکشن با mock کردن Auth/DB تا هر تماس غیرمجاز خطا دهد؛ ورود/خروج؛ شمارش اعلان). `playwright.demo.config.ts` + `scripts/run-demo-e2e.mjs` + `npm run test:e2e:demo` (بیلد و اجرا با `APP_MODE=demo` و بدون `MONGODB_URI` روی پورت ۳۲۰۰) و `tests/e2e-demo/demo.spec.ts` (۱۳ تست): صفحات عمومی نمونه/جست‌وجو/۴۰۴ پیش‌نویس و منقضی/نقشه سایت، صفحه ورود بدون فرم، داشبورد بدون کوکی با آمار نمونه و بدون کنترل نوشتنی، ۲۳ مسیر غیر داشبورد با `demo-unavailable` و بدون فرم/فایل ورودی، `/admin/settings`، عدم ایجاد نشست با POST مستقیم Auth.js، ۴۰۴ رسانه محلی و عدم افشای `mongodb://`/`MONGODB_URI`/`AUTH_SECRET`/هش argon2 در HTML.
+- سازگاری Vercel: بیلد demo فقط با `APP_MODE=demo` و بدون `MONGODB_URI` موفق است؛ صفحات عمومی/پنل/نقشه سایت پویا یا ثابت بدون DB هستند و هیچ اتصالی در زمان build/start برقرار نمی‌شود.
+
+**راستی‌آزمایی Phase 6:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۷ فایل / ۱۷۰ تست) · بیلد demo بدون `MONGODB_URI` (`APP_MODE=demo`) ✅ · `npm run test:e2e:demo` ✅ (۱۳ تست، ۱۰٫۸ ثانیه) · `npm run build` محلی ✅ · `npm run test:e2e` ✅ (۴۹ تست، ۱٫۳ دقیقه). checkpoint کد: `8740b3f93defff4a20f491d834c03c4048e4b34c`.
+
+**محدودیت‌ها:** فقط‌خواندنی بودن demo در سطح برنامه اعمال می‌شود؛ مسیر Auth.js برای اجرا به `AUTH_SECRET` نیاز دارد (صفحات سایت/پنل demo به آن وابسته نیستند و در E2E بدون MONGODB_URI کار کردند)؛ تاریخ‌های fixture ثابت‌اند و پس از ۲۰۳۰‑۱۲‑۳۱ اطلاعیه کارگاه به‌صورت خودکار منقضی می‌شود؛ `/admin/settings` در demo همان صفحه «به‌زودی» را نشان می‌دهد نه `DemoUnavailable`؛ آزمون E2E demo فقط پروژه دسکتاپ دارد و آزمون اختصاصی a11y ندارد؛ در demo کتابخانه رسانه/کاربران/اعلان‌ها/گزارش‌ها فقط پیام «فقط‌خواندنی» می‌دهند و داده واقعی ندارند؛ تصاویر نمونه از SVGهای `public/images` هستند.
 
 ## فاز ۷ — QA نهایی و تحویل ⏳ شروع‌نشده
 
@@ -230,3 +241,6 @@
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5e: کتابخانه رسانه (بارگذاری/فهرست/پیش‌نمایش/محافظ حذف/Audit) + رفع ignore پوشه storage + تست‌ها؛ typecheck/lint/۱۱۴ unit/build/۴۵ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5f: نمای سایت (نام/پالت/لوگو/تصاویر بخش‌ها از کتابخانه با انتخاب‌گر، Audit `SETTINGS_UPDATE`، اعمال عمومی، تست‌ها)؛ typecheck/lint/۱۲۵ unit/build/۴۷ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5g: ویرایشگر Tiptap + DOMPurify + `contentFormat` + صفحات عمومی اطلاعیه‌ها/رویدادها با `expiresAt`؛ typecheck/lint/۱۵۰ unit/build/۴۹ E2E | ✅ |
+| ۲۰۲۶‑۱۲‑۲۶ | Phase 6: fixtures ثابت demo + سرویس‌ها/نقشه سایت + پنل فقط‌خواندنی + مسدودسازی ۲۸ اکشن/Storage/Audit/Media + ۲۰ unit و ۱۳ E2E demo | ✅ |
+| ۲۰۲۶‑۱۲‑۲۶ | typecheck + lint + `npm test` (۱۷۰) + بیلد demo بدون `MONGODB_URI` + `test:e2e:demo` (۱۳) + build محلی + `test:e2e` (۴۹) پس از Phase 6 | ✅ همه سبز |
+| ۲۰۲۶‑۱۲‑۲۶ | checkpoint کد Phase 6 → commit `8740b3f` | ✅ |

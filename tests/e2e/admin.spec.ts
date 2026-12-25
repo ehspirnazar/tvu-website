@@ -209,6 +209,85 @@ test.describe("پنل مدیریت: CRUD اخبار + لاگ", () => {
   });
 });
 
+test.describe("گردش کاری خبر", () => {
+  test("نویسنده ارسال می‌کند، ویرایشگر درخواست اصلاح می‌دهد و سپس منتشر می‌کند", async ({ page, browser }) => {
+    const stamp = Date.now();
+    const newsTitle = `خبر گردش کاری ${stamp}`;
+    const editedTitle = `خبر گردش کاری اصلاح‌شده ${stamp}`;
+    const reviewNote = "لطفاً عنوان خبر را دقیق‌تر بنویسید.";
+
+    // ۱) نویسنده خبر را می‌سازد و برای بررسی ارسال می‌کند
+    await login(page, "e2e-author", "Author-Test-Pass-1");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/admin/news/new");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("#status option[value=PUBLISHED]")).toHaveCount(0);
+    await page.locator("#title").fill(newsTitle);
+    await page.locator("#excerpt").fill("این خلاصه آزمایشی برای بررسی گردش کاری خبر در پنل مدیریت است.");
+    await page.locator("#content").fill(
+      "این متن کامل آزمایشی برای گردش کاری خبر است.\n\n## بخش اول\n- مورد اول\n- مورد دوم\n\nپاراگراف پایانی برای رسیدن به حداقل طول متن خبر.",
+    );
+    await page.locator("#categoryId").selectOption({ label: "اطلاعیه" });
+    await page.getByRole("button", { name: "ایجاد خبر" }).click();
+    await expect(page).toHaveURL(/\/admin\/news$/);
+    await page.getByRole("link", { name: newsTitle }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByTestId("news-status")).toHaveText("پیش‌نویس");
+    await page.getByRole("button", { name: "ارسال برای بررسی" }).click();
+    await expect(page.getByTestId("news-status")).toHaveText("در انتظار بررسی");
+    // نویسنده دکمه بررسی ندارد
+    await expect(page.getByRole("button", { name: "تأیید و انتشار" })).toHaveCount(0);
+
+    // ۲) ویرایشگر درخواست اصلاح با یادداشت می‌دهد
+    const editorCtx = await browser.newContext();
+    const editor = await editorCtx.newPage();
+    await login(editor, "e2e-editor", "Editor-Test-Pass-1");
+    await expect(editor).toHaveURL(/\/admin\/dashboard/);
+    await editor.goto("/admin/news?status=PENDING_REVIEW");
+    await editor.getByRole("link", { name: newsTitle }).click();
+    await editor.waitForLoadState("networkidle");
+    // ویرایشگر مالک خبر نیست → فرم ویرایش نمایش داده نمی‌شود
+    await expect(editor.getByRole("alert").filter({ hasText: "اجازه ویرایش متن این خبر را ندارید" })).toBeVisible();
+    await editor.getByRole("button", { name: "درخواست اصلاح" }).click();
+    const dialog = editor.getByRole("dialog");
+    await dialog.getByRole("button", { name: "ثبت درخواست اصلاح" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("دلیل درخواست اصلاح");
+    await dialog.locator("#review-note").fill(reviewNote);
+    await dialog.getByRole("button", { name: "ثبت درخواست اصلاح" }).click();
+    await expect(editor.getByTestId("news-status")).toHaveText("پیش‌نویس");
+    await expect(editor.getByText(reviewNote)).toBeVisible();
+
+    // ۳) نویسنده یادداشت را می‌بیند، عنوان را اصلاح می‌کند و دوباره ارسال می‌کند
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText(reviewNote)).toBeVisible();
+    await page.locator("#title").fill(editedTitle);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/news$/);
+    await page.getByRole("link", { name: editedTitle }).click();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "ارسال برای بررسی" }).click();
+    await expect(page.getByTestId("news-status")).toHaveText("در انتظار بررسی");
+
+    // ۴) ویرایشگر تأیید و منتشر می‌کند و خبر در سایت عمومی دیده می‌شود
+    await editor.reload();
+    await editor.waitForLoadState("networkidle");
+    await editor.getByRole("button", { name: "تأیید و انتشار" }).click();
+    await expect(editor.getByTestId("news-status")).toHaveText("منتشرشده");
+    await editorCtx.close();
+
+    await page.goto("/news");
+    await expect(page.getByRole("link", { name: editedTitle }).first()).toBeVisible();
+
+    // ۵) هر سه رویداد گردش کاری در لاگ ثبت شده‌اند
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    await expect(rows.filter({ hasText: `ارسال خبر «${newsTitle}» برای بررسی` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `درخواست اصلاح خبر «${newsTitle}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `تأیید و انتشار خبر «${editedTitle}»` })).toHaveCount(1);
+  });
+});
+
 test.describe("پروفایل مدیر", () => {
   test("اعتبارسنجی، رمز فعلی اشتباه، تکراری نبودن و تغییر رمز با ابطال نشست", async ({ page, browser }) => {
     test.skip(!ADMIN.password, "ADMIN_PASSWORD تنظیم نشده است");

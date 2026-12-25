@@ -414,6 +414,12 @@ export async function reviewNewsAction(
     if (!isReviewDecision(decision)) return { ok: false, message: "تصمیم بررسی نامعتبر است." };
     if (!canReviewContent(admin, "NEWS")) return { ok: false, message: "شما اجازه بررسی خبر را ندارید." };
     const reviewNote = typeof note === "string" ? normalizePersian(note).trim().slice(0, 1000) : "";
+    if (decision !== "APPROVE" && reviewNote.length < 3) {
+      return {
+        ok: false,
+        message: decision === "REJECT" ? "دلیل رد خبر را بنویسید." : "دلیل درخواست اصلاح را بنویسید.",
+      };
+    }
     await connectDB();
     const existing = await News.findOne({ _id: id, deletedAt: null }).lean<ExistingNews | null>();
     if (!existing) return { ok: false, message: "این خبر پیدا نشد یا حذف شده است." };

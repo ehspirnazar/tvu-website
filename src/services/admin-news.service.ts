@@ -21,6 +21,11 @@ type LeanNews = {
   categoryId: Types.ObjectId;
   authorId: Types.ObjectId;
   updatedById: Types.ObjectId;
+  submittedAt?: Date | null;
+  reviewedById?: Types.ObjectId | null;
+  reviewedAt?: Date | null;
+  reviewNote?: string | null;
+  publishedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -75,10 +80,13 @@ export async function getAdminNewsById(id: string) {
   const doc = await News.findOne({ _id: id, deletedAt: null }).lean<LeanNews | null>();
   if (!doc) return null;
 
-  const [category, createdBy, updatedBy] = await Promise.all([
+  const [category, createdBy, updatedBy, reviewedBy] = await Promise.all([
     NewsCategory.findById(doc.categoryId).lean<{ _id: Types.ObjectId; name: string; slug: string } | null>(),
     AdminUser.findById(doc.authorId).select("username").lean<{ username: string } | null>(),
     AdminUser.findById(doc.updatedById).select("username").lean<{ username: string } | null>(),
+    doc.reviewedById
+      ? AdminUser.findById(doc.reviewedById).select("username").lean<{ username: string } | null>()
+      : Promise.resolve(null),
   ]);
 
   return {
@@ -93,11 +101,16 @@ export async function getAdminNewsById(id: string) {
     isFeatured: doc.isFeatured,
     categoryId: doc.categoryId.toString(),
     authorId: doc.authorId.toString(),
+    submittedAt: doc.submittedAt ?? null,
+    reviewedAt: doc.reviewedAt ?? null,
+    reviewNote: doc.reviewNote ?? null,
+    publishedAt: doc.publishedAt ?? null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     category,
     createdBy: { username: createdBy?.username ?? "" },
     updatedBy: { username: updatedBy?.username ?? "" },
+    reviewedBy: { username: reviewedBy?.username ?? "" },
   };
 }
 

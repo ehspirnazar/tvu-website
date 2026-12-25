@@ -106,6 +106,33 @@ export default async function globalSetup(): Promise<void> {
       { upsert: true },
     );
 
+    // حساب‌های تستی گردش کاری خبر: نویسنده (فقط محتوای خودش، بدون انتشار مستقیم) و ویرایشگر (بررسی/تأیید/رد).
+    const workflowUsers = [
+      { username: "e2e-author", email: "e2e-author@example.com", password: "Author-Test-Pass-1", role: "AUTHOR" as const },
+      { username: "e2e-editor", email: "e2e-editor@example.com", password: "Editor-Test-Pass-1", role: "EDITOR" as const },
+    ];
+    for (const u of workflowUsers) {
+      await AdminUser.updateOne(
+        { username: u.username },
+        {
+          $set: {
+            email: u.email,
+            passwordHash: await hashPassword(u.password),
+            role: u.role,
+            permissions: [],
+            isActive: true,
+            mustChangePassword: false,
+            disabledAt: null,
+            lastAuditId: null,
+            appliedAuditIds: [],
+            tokenVersion: 0,
+          },
+          $setOnInsert: { username: u.username },
+        },
+        { upsert: true },
+      );
+    }
+
     const categories = [
       { name: "اطلاعیه", slug: "announcement" },
       { name: "رویداد", slug: "event" },

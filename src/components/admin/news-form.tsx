@@ -20,11 +20,15 @@ export function NewsForm({
   id,
   categories,
   defaultValues,
+  canPublish,
+  notice,
 }: {
   mode: "create" | "edit";
   id?: string;
   categories: Array<{ id: string; name: string }>;
   defaultValues: NewsInput;
+  canPublish: boolean;
+  notice?: string;
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
@@ -66,6 +70,7 @@ export function NewsForm({
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-8 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
+        {notice && <Alert tone="info">{notice}</Alert>}
         {formError && <Alert tone="danger">{formError}</Alert>}
         <Field label="عنوان خبر" htmlFor="title" error={e("title")} required>
           <Input id="title" invalid={!!errors.title} {...a("title")} {...titleReg} />
@@ -95,10 +100,16 @@ export function NewsForm({
 
       <aside className="space-y-6 lg:col-span-1">
         <div className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5">
-          <Field label="وضعیت انتشار" htmlFor="status" error={e("status")} required>
+          <Field
+            label="وضعیت انتشار"
+            htmlFor="status"
+            error={e("status")}
+            hint={canPublish ? undefined : "نویسنده فقط می‌تواند پیش‌نویس ذخیره کند؛ انتشار پس از بررسی انجام می‌شود."}
+            required
+          >
             <Select id="status" invalid={!!errors.status} {...register("status")}>
               <option value="DRAFT">پیش‌نویس</option>
-              <option value="PUBLISHED">منتشرشده</option>
+              {canPublish && <option value="PUBLISHED">منتشرشده</option>}
             </Select>
           </Field>
           <Field label="دسته‌بندی" htmlFor="categoryId" error={e("categoryId")} required>

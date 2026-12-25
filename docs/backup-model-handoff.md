@@ -318,6 +318,26 @@
 
 **محدودیت‌های Phase 6:** فقط‌خواندنی بودن برنامه‌سطح است و دیتابیس در demo اصلاً متصل نمی‌شود؛ مسیر Auth.js برای اجرا `AUTH_SECRET` می‌خواهد (صفحات سایت/پنل demo مستقل از آن‌اند)؛ `/admin/settings` در demo صفحه «به‌زودی» است نه `DemoUnavailable`؛ آزمون E2E demo فقط دسکتاپ است و آزمون اختصاصی a11y ندارد؛ تاریخ‌های fixture ثابت‌اند (انقضای اطلاعیه کارگاه ۲۰۳۰‑۱۲‑۳۱)؛ کتابخانه رسانه/کاربران/اعلان‌ها/گزارش‌ها در demo داده واقعی ندارند.
 
+## Phase 7 — QA نهایی، مستندسازی و تحویل (✅ پیاده‌سازی، راستی‌آزمایی و commit شده)
+
+فایل‌های کد/تست ویرایش‌شده:
+- `src/components/admin/admin-shell.tsx` — لینک پرش «رفتن به محتوای اصلی»، `<main id="admin-main" tabIndex={-1}>` (قبلاً پنل landmark اصلی نداشت)، مدیریت فوکوس کشوی موبایل (فوکوس دکمه بستن، تله Tab، Escape، بازگردانی فوکوس، قفل اسکرول بدنه) و `aria-controls`/`id`.
+- `src/app/(public)/(home)/page.tsx` — `metadata.alternates.canonical = "/"`؛ `src/app/(public)/news|announcements|events/[slug]/page.tsx` — `openGraph.url`؛ `src/app/(public)/fields/[slug]/page.tsx` — `robots: { index: false }` برای metadata «پیدا نشد».
+- `src/components/news/news-image.tsx` — پراپ‌های اختیاری `width`/`height` (پیش‌فرض ۱۲۰۰×۶۷۵) برای کاهش CLS.
+- `tests/e2e/qa.spec.ts` (جدید، ۶ تست) — سربرگ‌های امنیتی + `no-store` برای `/admin/login` + نبود `X-Powered-By`؛ canonical/OG/`og:url`/`og:image`/twitter و `noindex` پنل؛ کارکرد لینک پرش با کیبورد در صفحه اصلی و پنل؛ ممیزی سبک a11y (alt تصاویر، نام دسترس‌پذیر لینک/دکمه‌های قابل‌مشاهده، برچسب کنترل‌های فرم، id یکتا، یک `h1`) روی ۶ صفحه عمومی/ورود و ۵ صفحه پنل؛ بررسی `prefers-reduced-motion`.
+- `tests/e2e-demo/demo.spec.ts` — ۲ تست QA جدید (canonical/OG/alt/لینک پرش در سایت demo و `<main id="admin-main">` + لینک پرش در پنل demo) → مجموع ۱۵ تست demo.
+
+مستندات:
+- `README.md` — بازنویسی کامل فارسی (امکانات، پیش‌نیازها، راه‌اندازی، حالت‌ها، متغیرهای محیطی، اسکریپت‌ها، آزمون‌ها، معماری، استقرار، امنیت و محدودیت‌های صادقانه).
+- `docs/deployment.md` (جدید) — استقرار Vercel با `APP_MODE=demo` (جدول env، نیاز `AUTH_SECRET` فقط برای `/api/auth/*`، نبود `MONGODB_URI`، تصاویر همیشه ۴۰۴، build-time بودن `NEXT_PUBLIC_SITE_URL`)؛ استقرار VPS با `APP_MODE=local` (MongoDB standalone، دیسک پایدار `storage/uploads`، Nginx/systemd، پشتیبان‌گیری mongodump + uploads، به‌روزرسانی، چک‌لیست و عیب‌یابی)؛ تصریح این‌که حالت local روی Vercel پشتیبانی نمی‌شود.
+- `docs/security.md` (جدید) — کنترل‌های احراز هویت/نشست (Argon2id، محدودسازی ۵/۱۵دقیقه شناسه و ۲۰/۱۵دقیقه IP، `tokenVersion`، الزام تغییر رمز، محافظت SUPER_ADMIN، `proxy.ts` فقط check کوکی)، ورودی/خروجی (zod، DOMPurify + فهرست مجاز و `rel="noopener noreferrer nofollow"`، `escapeRegExp`)، رسانه (Magic Bytes، ۵MB، UUID، path traversal، هدرهای `/api/media`)، دفاع در عمق demo، سربرگ‌ها/SEO.
+- immutability صادقانه در `docs/security.md`: `AuditLog` فقط application-level است (pre-hookهای `save`/`delete*`/`replace*`/`updateMany`/`updateOne`/`findOneAndUpdate`؛ فقط فیلدهای `status/committedAt/recoveredAt/lastError/attempts/updatedAt` با `$inc` مجاز روی `attempts`)؛ MongoDB هیچ نقش/مجوز collection-level ایجاد نمی‌کند و دسترسی مستقیم می‌تواند تغییر/حذف کند؛ standalone تراکنش ندارد؛ `recoverPendingAudits` زمان‌بند/CLI خودکار ندارد و فقط `COMMITTED` در پنل نمایش داده می‌شود؛ پیشنهاد جداسازی کاربر DB/خارجی WORM مستند شد ولی پیاده نشد.
+- `docs/project-architecture.md` و `docs/implementation-progress.md` به‌روزرسانی شدند.
+
+**راستی‌آزمایی Phase 7 (۲۰۲۶‑۱۲‑۲۶):** `npm run typecheck` ✅ · `npm run lint` ✅ · `npm test` ✅ (۱۷ فایل / ۱۷۰ تست) · `npm run build` محلی ✅ · `npm run test:e2e` ✅ (۵۵ تست، ۱٫۳ دقیقه) · `npm run test:e2e:demo` ✅ (بیلد demo بدون `MONGODB_URI` + ۱۵ تست، ۱۱٫۴ ثانیه) · build نهایی محلی ✅ · `npm audit --omit=dev` ✅ (۰ آسیب‌پذیری). checkpoint کد: `1e37b13a3219b0d8a449b58498b3a7f59f1eef2c` (commit مستندات پس از آن).
+
+**محدودیت‌های Phase 7:** ممیزی a11y سبک/خودنوشته و بدون axe-core یا screen reader است؛ ممیزی امنیتی pen-test مستقل نیست؛ CSP سراسری و HSTS در برنامه تنظیم نشده‌اند (CSP فقط روی `/api/media/*`؛ HSTS در پراکسی/Vercel)؛ `getClientIp` به بازنویسی معتمد `X-Forwarded-For` وابسته است؛ `npm audit` فقط وابستگی‌های production بررسی شد (dev جدا ثبت نشد)؛ `NEXT_PUBLIC_SITE_URL` در زمان build درج می‌شود؛ محدودیت‌های قبلی (demo برنامه‌سطح، fixture تاریخ ثابت ۲۰۳۰‑۱۲‑۳۱، `/admin/settings` «به‌زودی»، E2E demo فقط دسکتاپ، نبود حذف واقعی کاربر، ۲۰۰ بودن `notFound()` در `(panel)`، نبود اعلان حساب/ایمیل/بازیابی رمز، جست‌وجوی regex ساده، تراکنشی نبودن محافظ حذف رسانه/حذف best-effort فایل) به قوت خود باقی‌اند.
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -327,13 +347,13 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 6 تکمیل و commit است** — checkpoint کد `8740b3f93defff4a20f491d834c03c4048e4b34c`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۷۰ unit/۱۳ E2E demo/۴۹ E2E محلی/build/بیلد demo بدون `MONGODB_URI`). Phase 5g در `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac` است.
-2. Phase 7: QA نهایی (عملکرد/امنیت/کارایی/a11y/localization) + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + راهنمای استقرار (Vercel با `APP_MODE=demo` و `AUTH_SECRET` برای مسیر Auth.js).
+1. **فازهای ۱ تا ۷ کامل و commit شده‌اند.** Phase 6 checkpoint کد `8740b3f93defff4a20f491d834c03c4048e4b34c`؛ Phase 7 checkpoint کد `1e37b13a3219b0d8a449b58498b3a7f59f1eef2c` (مستندات در commit بعدی). همه راستی‌آزمایی‌های نهایی سبز: typecheck/lint/۱۷۰ unit/۵۵ E2E محلی/۱۵ E2E demo/build/بیلد demo بدون `MONGODB_URI`/`npm audit --omit=dev` (۰).
+2. کارهای اختیاری آینده (خارج از دامنه فعلی): افزودن CSP سراسری با nonce و HSTS در لایه استقرار، اجرای زمان‌بند/CLI برای `recoverPendingAudits`، جداسازی دسترسی DB برای AuditLog در صورت ارتقا به MongoDB با نقش‌های سفارشی، حذف واقعی کاربر، اعلان حساب/ایمیل و بازیابی رمز، ایندکس متنی جست‌وجو، و آزمون اختصاصی axe برای ویرایشگر.
 
 ## خطاهای شناخته‌شده / محدودیت‌ها
 
 - Phase 4a enforcement فقط در لایه `(panel)` و اکشن‌های خبر است. ماژول‌های آینده باید از همان الگو (`assertAdmin()` بدون پرچم + branch در wrapper) استفاده کنند. اکشن‌های `user.actions.ts` از `guard()` با الگوی مشابه استفاده می‌کنند.
-- `AuditLog` immutability فقط application-level است (pre-hookهای Mongoose) — در Phase 7 باید صادقانه مستند شود.
+- `AuditLog` immutability فقط application-level است (pre-hookهای Mongoose) — در `docs/security.md` صادقانه مستند شده است (بدون نقش/مجوز سطح دیتابیس؛ `recoverPendingAudits` بدون زمان‌بند خودکار).
 - صفحات `(panel)` به‌دلیل `loading.tsx` استریم می‌شوند؛ `notFound()` در این صفحات وضعیت 200 برمی‌گرداند (نه 404) ولی UI not-found + `noindex` رندر می‌شود. تست‌های E2E نباید کد وضعیت 404 را assert کنند برای این صفحات.
 - حذف واقعی کاربر در Phase 4b پیاده نشده (عمداً)؛ فقط غیرفعال‌سازی (`isActive`) موجود است.
 - ستون‌های «تصویر/آخرین ورود/فعالیت» در فهرست کاربران هنوز کامل نیست.

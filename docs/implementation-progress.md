@@ -5,7 +5,7 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۶
-- **فاز فعلی:** Phase 6 (حالت demo read-only + سازگاری Vercel) ✅ تکمیل. فاز بعد: Phase 7 (QA نهایی، README/استقرار).
+- **فاز فعلی:** Phase 7 (QA نهایی، مستندسازی و تحویل) ✅ تکمیل. پروژه (فازهای ۱ تا ۷) کامل و تحویل‌شده است.
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
@@ -19,6 +19,7 @@
 - **checkpoint Phase 5f:** `bd0790c7547c110189f522a0bc5e263768175414`
 - **checkpoint Phase 5g:** `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`
 - **checkpoint Phase 6 (کد):** `8740b3f93defff4a20f491d834c03c4048e4b34c`
+- **checkpoint Phase 7 (کد):** `1e37b13a3219b0d8a449b58498b3a7f59f1eef2c`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -206,11 +207,18 @@
 
 **محدودیت‌ها:** فقط‌خواندنی بودن demo در سطح برنامه اعمال می‌شود؛ مسیر Auth.js برای اجرا به `AUTH_SECRET` نیاز دارد (صفحات سایت/پنل demo به آن وابسته نیستند و در E2E بدون MONGODB_URI کار کردند)؛ تاریخ‌های fixture ثابت‌اند و پس از ۲۰۳۰‑۱۲‑۳۱ اطلاعیه کارگاه به‌صورت خودکار منقضی می‌شود؛ `/admin/settings` در demo همان صفحه «به‌زودی» را نشان می‌دهد نه `DemoUnavailable`؛ آزمون E2E demo فقط پروژه دسکتاپ دارد و آزمون اختصاصی a11y ندارد؛ در demo کتابخانه رسانه/کاربران/اعلان‌ها/گزارش‌ها فقط پیام «فقط‌خواندنی» می‌دهند و داده واقعی ندارند؛ تصاویر نمونه از SVGهای `public/images` هستند.
 
-## فاز ۷ — QA نهایی و تحویل ⏳ شروع‌نشده
+## فاز ۷ — QA نهایی و تحویل ✅ تکمیل و راستی‌آزمایی‌شده
 
-- ممیزی عملکرد/امنیت/کارایی/a11y/localization؛ مستندسازی صادقانه immutability اپلیکیشنی vs دیتابیس
-- `typecheck` + `lint` + `test` + `build` + demo build بدون `MONGODB_URI` + `test:e2e` با `_test` DB
-- README فارسی کامل + راهنمای استقرار + commit نهایی و ثبت هش
+**انجام‌شده:**
+- **ممیزی و مستندسازی امنیت:** `docs/security.md` — کنترل‌های پیاده‌سازی‌شده (Argon2id، محدودسازی نرخ شناسه/IP، `tokenVersion`، مجوزها، zod، پاک‌سازی DOMPurify و پیوندهای امن، `escapeRegExp` در جست‌وجو، ذخیره‌سازی رسانه با Magic Bytes/Path Traversal، دفاع در عمق demo، سربرگ‌های امنیتی/noindex/`no-store`) + مستندسازی صادقانه immutability: `AuditLog` فقط در سطح برنامه (pre-hookهای Mongoose) append-only است و MongoDB هیچ نقش/مجوزی برای جلوگیری از `update/delete` مستقیم (`mongosh`/درایور خام/`Model.collection.*`) ایجاد نمی‌کند؛ هیچ جداسازی کاربر DB برای commit/recovery وجود ندارد؛ `recoverPendingAudits` پیاده و تست شده اما زمان‌بند/اجرای خودکار ندارد و صفحه گزارش فقط `COMMITTED` را نشان می‌دهد. محدودیت‌های مستندشده دیگر: نبود CSP سراسری و HSTS در برنامه (CSP فقط روی `/api/media/*`؛ HSTS باید در پراکسی/Vercel تنظیم شود)، اعتماد `getClientIp` به اولین `X-Forwarded-For` (نیازمند بازنویسی در پراکسی معتمد).
+- **ممیزی QA:** `npm audit --omit=dev` → ۰ آسیب‌پذیری؛ ۶ تست جدید در `tests/e2e/qa.spec.ts` (سربرگ‌های امنیتی + `no-store` + حذف `X-Powered-By`؛ canonical/OG/`noindex`؛ لینک پرش با کیبورد در سایت و پنل؛ ممیزی سبک a11y شامل alt تصاویر، نام دسترس‌پذیر لینک/دکمه‌ها، برچسب کنترل‌های فرم، id یکتا و یک `h1` در ۶ صفحه عمومی/ورود و ۵ صفحه پنل؛ `prefers-reduced-motion`) و ۲ تست QA در `tests/e2e-demo/demo.spec.ts` (canonical/OG/alt/لینک پرش و `<main>` پنل demo).
+- **اصلاحات کد Phase 7:** `AdminShell` — افزودن لینک پرش «رفتن به محتوای اصلی»، `<main id="admin-main">` (قبلاً پنل landmark اصلی نداشت)، مدیریت فوکوس/تله Tab/بازگردانی فوکوس/قفل اسکرول کشوی موبایل؛ `(home)/page.tsx` canonical صفحه اصلی؛ `og:url` در metadata جزئیات خبر/اطلاعیه/رویداد؛ `robots: { index: false }` برای metadata «پیدا نشد» حوزه؛ `width/height` در `NewsImage`.
+- **README و استقرار:** بازنویسی کامل `README.md` (امکانات، حالت‌ها، متغیرهای محیطی، اسکریپت‌ها، آزمون‌ها، معماری، استقرار، محدودیت‌های صادقانه)؛ `docs/deployment.md` (استقرار Vercel در حالت demo با جدول env و چک‌لیست؛ استقرار VPS/local با Nginx/systemd، build-time بودن `NEXT_PUBLIC_SITE_URL`، پشتیبان‌گیری/بازیابی MongoDB + `storage/uploads`، به‌روزرسانی و عیب‌یابی؛ تصریح عدم پشتیبانی local روی Vercel).
+- **مستندات به‌روزشده:** `README.md`، `docs/deployment.md` (جدید)، `docs/security.md` (جدید)، `docs/project-architecture.md`، `docs/backup-model-handoff.md` و همین سند.
+
+**راستی‌آزمایی Phase 7 (۲۰۲۶‑۱۲‑۲۶):** `npm run typecheck` ✅ · `npm run lint` ✅ · `npm test` ✅ (۱۷ فایل / ۱۷۰ تست) · `npm run build` محلی ✅ · `npm run test:e2e` ✅ (۵۵ تست، ۱٫۳ دقیقه) · `npm run test:e2e:demo` ✅ (بیلد demo بدون `MONGODB_URI` + ۱۵ تست، ۱۱٫۴ ثانیه) · build نهایی محلی ✅ · `npm audit --omit=dev` ✅ (۰ آسیب‌پذیری). checkpoint کد: `1e37b13a3219b0d8a449b58498b3a7f59f1eef2c`.
+
+**محدودیت‌ها:** ممیزی a11y سبک و بدون axe-core/screen reader است؛ ممیزی امنیتی یک penetration test مستقل نیست؛ CSP سراسری و HSTS در برنامه تنظیم نشده‌اند؛ `AuditLog` فقط application-level است و recovery خودکار ندارد؛ `getClientIp` به هدر پراکسی معتمد وابسته است؛ `npm audit` فقط وابستگی‌های production را بررسی کرد (dev جداگانه ثبت نشد)؛ `NEXT_PUBLIC_SITE_URL` در زمان build درج می‌شود؛ محدودیت‌های فازهای قبل (نبود حذف واقعی کاربر، ۲۰۰ بودن `notFound()` در صفحات `(panel)`، نبود اعلان حساب/ایمیل و بازیابی رمز، جست‌وجوی regex ساده، نبود آزمون اختصاصی axe برای ویرایشگر، محدودیت‌های demo) به قوت خود باقی‌اند.
 
 ## دستورالعمل بازیابی (برای هر مدل جایگزین)
 
@@ -244,3 +252,6 @@
 | ۲۰۲۶‑۱۲‑۲۶ | Phase 6: fixtures ثابت demo + سرویس‌ها/نقشه سایت + پنل فقط‌خواندنی + مسدودسازی ۲۸ اکشن/Storage/Audit/Media + ۲۰ unit و ۱۳ E2E demo | ✅ |
 | ۲۰۲۶‑۱۲‑۲۶ | typecheck + lint + `npm test` (۱۷۰) + بیلد demo بدون `MONGODB_URI` + `test:e2e:demo` (۱۳) + build محلی + `test:e2e` (۴۹) پس از Phase 6 | ✅ همه سبز |
 | ۲۰۲۶‑۱۲‑۲۶ | checkpoint کد Phase 6 → commit `8740b3f` | ✅ |
+| ۲۰۲۶‑۱۲‑۲۶ | Phase 7: اصلاحات a11y/SEO پنل و سایت + ۶ تست QA محلی + ۲ تست QA demo + README/`deployment.md`/`security.md` | ✅ |
+| ۲۰۲۶‑۱۲‑۲۶ | typecheck + lint + `npm test` (۱۷۰) + build محلی + `test:e2e` (۵۵، ۱٫۳ دقیقه) + `test:e2e:demo` (۱۵، ۱۱٫۴ ثانیه؛ بیلد demo بدون `MONGODB_URI`) + build نهایی محلی + `npm audit --omit=dev` (۰) | ✅ همه سبز |
+| ۲۰۲۶‑۱۲‑۲۶ | checkpoint کد Phase 7 → commit `1e37b13` | ✅ |

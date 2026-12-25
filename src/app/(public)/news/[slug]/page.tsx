@@ -7,6 +7,7 @@ import { NewsContent } from "@/components/news/news-content";
 import { NewsImage } from "@/components/news/news-image";
 import { NewsCard } from "@/components/news/news-card";
 import { getPublishedNewsBySlug, getRelatedNews } from "@/services/news.service";
+import { getPublicSiteSettings } from "@/services/public-settings.service";
 import { formatJalaliDate } from "@/lib/utils/persian";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const news = await getPublishedNewsBySlug(slug);
   if (!news) return { title: "خبر پیدا نشد", robots: { index: false } };
+  const settings = await getPublicSiteSettings();
+  const image = news.image ?? settings.defaultNewsImageUrl;
   return {
     title: news.title,
     description: news.excerpt,
@@ -26,9 +29,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: news.title,
       description: news.excerpt,
       publishedTime: news.publishedAt?.toISOString(),
-      images: news.image
-        ? [{ url: news.image, alt: news.title }]
-        : [{ url: "/images/og-cover.png", width: 1200, height: 630, alt: "دانشگاه ملی مهارت" }],
+      images: image
+        ? [{ url: image, alt: news.title }]
+        : [{ url: "/images/og-cover.png", width: 1200, height: 630, alt: settings.siteName }],
     },
   };
 }
@@ -37,7 +40,12 @@ export default async function NewsDetailPage({ params }: Props) {
   const { slug } = await params;
   const news = await getPublishedNewsBySlug(slug);
   if (!news) notFound();
-  const related = await getRelatedNews(news.id, news.categoryId, 3);
+  const [related, settings] = await Promise.all([
+    getRelatedNews(news.id, news.categoryId, 3),
+    getPublicSiteSettings(),
+  ]);
+  const heroImage = news.image ?? settings.defaultNewsImageUrl;
+  const relatedItems = related.map((n) => ({ ...n, image: n.image ?? settings.defaultNewsImageUrl }));
 
   return (
     <article className="container-page pb-16 pt-8 sm:pb-20 sm:pt-12">
@@ -75,7 +83,7 @@ export default async function NewsDetailPage({ params }: Props) {
       </header>
 
       <div className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-2xl border border-line bg-sunken shadow-card sm:mt-12">
-        <NewsImage src={news.image} alt={news.title} priority className="aspect-[16/9] w-full" />
+        <NewsImage src={heroImage} alt={news.title} priority className="aspect-[16/9] w-full" />
       </div>
 
       <div className="mx-auto mt-10 max-w-3xl sm:mt-12">
@@ -88,14 +96,14 @@ export default async function NewsDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {related.length > 0 && (
+      {relatedItems.length > 0 && (
         <section aria-labelledby="related" className="mt-20 border-t border-line pt-12">
           <p className="type-eyebrow mb-3">بیشتر بخوانید</p>
           <h2 id="related" className="type-h2 mb-8">
             اخبار مرتبط
           </h2>
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((n) => (
+            {relatedItems.map((n) => (
               <li key={n.id}>
                 <NewsCard item={n} />
               </li>

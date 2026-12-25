@@ -29,24 +29,45 @@ export function Logo({
   href = "/",
   className,
   onClick,
+  siteName = SITE.name,
+  logoUrl = null,
 }: {
   href?: string;
   className?: string;
   onClick?: () => void;
+  siteName?: string;
+  logoUrl?: string | null;
 }) {
+  const name = siteName.trim() || SITE.name;
   return (
     <Link
       href={href}
       onClick={onClick}
-      className={cn("group flex items-center gap-3", className)}
-      aria-label="دانشگاه ملی مهارت — صفحه اصلی"
+      className={cn("group flex min-w-0 items-center gap-3", className)}
+      aria-label={`${name} — صفحه اصلی`}
     >
-      <LogoMark className="transition-transform duration-300 group-hover:-translate-y-0.5" />
-      <span className="flex flex-col leading-tight">
-        <span className="text-[1.02rem] font-black tracking-tight">{SITE.name}</span>
-        <span className="ltr mt-0.5 hidden text-[0.66rem] font-semibold uppercase tracking-[0.08em] text-soft sm:block">
-          {SITE.nameEn}
+      {logoUrl ? (
+        <span className="flex h-11 max-w-[9rem] shrink-0 items-center justify-center overflow-hidden rounded-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={logoUrl}
+            alt=""
+            data-testid="site-logo"
+            loading="eager"
+            decoding="async"
+            className="max-h-11 w-auto max-w-full object-contain transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+          />
         </span>
+      ) : (
+        <LogoMark className="transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0" />
+      )}
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-[1.02rem] font-black tracking-tight">{name}</span>
+        {name === SITE.name && (
+          <span className="ltr mt-0.5 hidden text-[0.66rem] font-semibold uppercase tracking-[0.08em] text-soft sm:block">
+            {SITE.nameEn}
+          </span>
+        )}
       </span>
     </Link>
   );

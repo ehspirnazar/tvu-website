@@ -70,6 +70,104 @@
   color-scheme: dark;
 }
 
+/* ───────── پالت‌های قابل انتخاب نمای سایت (فقط از طریق data-palette؛ بدون CSS ورودی) ─────────
+   پالت «blueprint» همان مقادیر پیش‌فرض بالا است و نیازی به بازنویسی ندارد. */
+[data-palette="teal"] {
+  --paper: #eef4f1;
+  --surface: #fbfefc;
+  --sunken: #e2ece7;
+  --ink: #102e2c;
+  --ink-soft: #4c6561;
+  --line: #c9d9d3;
+  --line-strong: #aec4bc;
+  --brand: #0d5e5a;
+  --brand-fg: #f7fdfb;
+  --teal: #0f766e;
+  --teal-soft: #d7ece7;
+  --amber: #b3873b;
+  --amber-ink: #5a4116;
+  --ring: #0f766e;
+  --console: #082b2a;
+  --console-fg: #f0f7f5;
+  --console-accent: #7dd8cc;
+  --console-gold: #e2b972;
+  --seal: #0d5e5a;
+  --seal-fg: #f2faf7;
+  --seal-sun: #c99a45;
+}
+
+.dark [data-palette="teal"] {
+  --paper: #051614;
+  --surface: #0b2523;
+  --sunken: #071c1a;
+  --ink: #eaf5f2;
+  --ink-soft: #a3c1ba;
+  --line: #1f4540;
+  --line-strong: #2e5f58;
+  --brand: #77c9bd;
+  --brand-fg: #04201d;
+  --teal: #6fd1c3;
+  --teal-soft: #0d342f;
+  --amber: #d9b268;
+  --amber-ink: #f0d7a4;
+  --ring: #77c9bd;
+  --console: #041210;
+  --console-fg: #ecf6f3;
+  --console-accent: #82d8cd;
+  --console-gold: #e3bf78;
+  --seal: #0f3a37;
+  --seal-fg: #eff8f5;
+  --seal-sun: #d8b063;
+}
+
+[data-palette="amber"] {
+  --paper: #f6f1e6;
+  --surface: #fffcf5;
+  --sunken: #ede3d1;
+  --ink: #2f2416;
+  --ink-soft: #6a5a44;
+  --line: #d9cbb4;
+  --line-strong: #c2af92;
+  --brand: #7a4b12;
+  --brand-fg: #fffaf0;
+  --teal: #6b5716;
+  --teal-soft: #f0e5c8;
+  --amber: #a86a12;
+  --amber-ink: #553508;
+  --ring: #8a5a18;
+  --console: #2a1c0e;
+  --console-fg: #fbf4e6;
+  --console-accent: #e6c07a;
+  --console-gold: #f0c980;
+  --seal: #7a4b12;
+  --seal-fg: #fff8ea;
+  --seal-sun: #e0b768;
+}
+
+.dark [data-palette="amber"] {
+  --paper: #16110a;
+  --surface: #241b10;
+  --sunken: #1a130b;
+  --ink: #f6efe1;
+  --ink-soft: #c5b498;
+  --line: #45351f;
+  --line-strong: #5e482b;
+  --brand: #e0b768;
+  --brand-fg: #241708;
+  --teal: #ddbc78;
+  --teal-soft: #3a2c14;
+  --amber: #e6bc6d;
+  --amber-ink: #f4d9a4;
+  --ring: #e0b768;
+  --console: #0f0a05;
+  --console-fg: #f5eddf;
+  --console-accent: #e6c07a;
+  --console-gold: #f0c980;
+  --seal: #4d3010;
+  --seal-fg: #faf1e0;
+  --seal-sun: #e0b768;
+}
+
 @theme inline {
   --font-sans: var(--font-vazir), "Vazirmatn", system-ui, sans-serif;
   --color-paper: var(--paper);

@@ -10,7 +10,15 @@ import { Logo } from "./logo";
 import { ServiceIcon } from "./service-icon";
 
 /** منوی موبایل: صفحه‌ی تمام‌قد مستقل (نه نسخه کوچک‌شده‌ی منوی دسکتاپ). */
-export function MobileNav({ services }: { services: PublicServiceLink[] }) {
+export function MobileNav({
+  services,
+  siteName,
+  logoUrl = null,
+}: {
+  services: PublicServiceLink[];
+  siteName?: string;
+  logoUrl?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -77,7 +85,7 @@ export function MobileNav({ services }: { services: PublicServiceLink[] }) {
           className="fixed inset-0 z-[60] flex flex-col bg-paper"
         >
           <div className="flex h-[4.25rem] shrink-0 items-center justify-between border-b border-line px-5">
-            <Logo onClick={() => setOpen(false)} />
+            <Logo onClick={() => setOpen(false)} siteName={siteName} logoUrl={logoUrl} />
             <button
               ref={closeRef}
               type="button"

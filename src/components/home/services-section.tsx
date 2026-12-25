@@ -1,10 +1,17 @@
 import { ArrowUpLeft } from "lucide-react";
 import type { PublicServiceLink } from "@/lib/content/public-types";
 import { toFa } from "@/lib/utils/persian";
+import { NewsImage } from "@/components/news/news-image";
 import { ServiceIcon } from "@/components/layout/service-icon";
 import { SectionHeading } from "./section-heading";
 
-export function ServicesSection({ services }: { services: PublicServiceLink[] }) {
+export function ServicesSection({
+  services,
+  sectionImageUrl = null,
+}: {
+  services: PublicServiceLink[];
+  sectionImageUrl?: string | null;
+}) {
   return (
     <section id="services" aria-labelledby="services-title" className="on-dark mt-20 bg-console text-console-fg sm:mt-28">
       <div className="bg-console-wash">
@@ -16,6 +23,14 @@ export function ServicesSection({ services }: { services: PublicServiceLink[] })
             note="سامانه‌های آموزشی، پذیرش و خدمات دانشجویی در یک نگاه. هر پیوند به سامانه‌ی واقعی مربوط باز می‌شود."
             dimension={`${toFa(services.length)} سامانه`}
           />
+          {sectionImageUrl && (
+            <div
+              data-testid="section-image-services"
+              className="reveal-up mb-8 overflow-hidden rounded-2xl border border-console-fg/15 bg-console/40"
+            >
+              <NewsImage src={sectionImageUrl} alt="" className="aspect-[21/7] w-full opacity-90" />
+            </div>
+          )}
           {services.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-console-fg/20 p-8 text-center text-sm leading-8 text-console-fg/70">
               هنوز لینک دسترسی سریعی ثبت نشده است.

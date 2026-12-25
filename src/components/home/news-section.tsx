@@ -7,7 +7,13 @@ import { formatJalaliDate, toFa } from "@/lib/utils/persian";
 import { NewsImage } from "@/components/news/news-image";
 import { SectionHeading } from "./section-heading";
 
-export function NewsSection({ items }: { items: NewsListItem[] }) {
+export function NewsSection({
+  items,
+  sectionImageUrl = null,
+}: {
+  items: NewsListItem[];
+  sectionImageUrl?: string | null;
+}) {
   const [lead, ...rest] = items;
   return (
     <section id="news" aria-labelledby="news-title" className="container-page pt-20 sm:pt-24">
@@ -17,6 +23,14 @@ export function NewsSection({ items }: { items: NewsListItem[] }) {
         note="آخرین رویدادها، اطلاعیه‌های آموزشی و فراخوان‌های دانشگاه؛ مستقیم از پایگاه داده."
         dimension={items.length ? `${toFa(items.length)} مورد اخیر` : undefined}
       />
+      {sectionImageUrl && (
+        <div
+          data-testid="section-image-news"
+          className="reveal-up mb-6 overflow-hidden rounded-2xl border border-line bg-sunken"
+        >
+          <NewsImage src={sectionImageUrl} alt="" className="aspect-[21/7] w-full" />
+        </div>
+      )}
       {!lead ? (
         <EmptyState
           title="هنوز خبری منتشر نشده است"

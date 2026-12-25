@@ -6,6 +6,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { NewsCard } from "@/components/news/news-card";
 import { ButtonLink, Button } from "@/components/ui/button";
 import { listCategoriesWithCounts, listPublishedNews } from "@/services/news.service";
+import { getPublicSiteSettings } from "@/services/public-settings.service";
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { toFa } from "@/lib/utils/persian";
 import { cn } from "@/lib/utils/cn";
@@ -35,10 +36,15 @@ export default async function NewsListPage({
   const category = first(sp.category) || undefined;
   const page = parsePage(sp.page);
 
-  const [{ items, total }, categories] = await Promise.all([
+  const [{ items, total }, categories, settings] = await Promise.all([
     listPublishedNews({ q, category, page, pageSize: PAGE_SIZE }),
     listCategoriesWithCounts(),
+    getPublicSiteSettings(),
   ]);
+  const newsItems = items.map((n) => ({
+    ...n,
+    image: n.image ?? settings.defaultNewsImageUrl,
+  }));
   const totalPages = pageCount(total, PAGE_SIZE);
   const filtered = !!(q || category);
   const allCount = categories.reduce((sum, c) => sum + c.count, 0);
@@ -135,7 +141,7 @@ export default async function NewsListPage({
       </div>
 
       <div className="mt-7">
-        {items.length === 0 ? (
+        {newsItems.length === 0 ? (
           <EmptyState
             title={filtered ? "نتیجه‌ای پیدا نشد" : "هنوز خبری منتشر نشده است"}
             description={
@@ -153,7 +159,7 @@ export default async function NewsListPage({
           />
         ) : (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((n) => (
+            {newsItems.map((n) => (
               <li key={n.id}>
                 <NewsCard item={n} />
               </li>

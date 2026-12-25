@@ -171,9 +171,20 @@ export default async function globalSetup(): Promise<void> {
     for (const c of categories) {
       await NewsCategory.updateOne({ slug: c.slug }, { $setOnInsert: { ...c, description: null, order: 0, isActive: true } }, { upsert: true });
     }
+    // تنظیمات نمای سایت هر بار به پیش‌فرض بازگردانده می‌شود تا آزمون‌های ظاهری در اجراهای بعدی تداخل نکنند.
     await SiteSettings.updateOne(
       { _id: "site" },
-      { $setOnInsert: { _id: "site", siteName: "دانشگاه ملی مهارت", primaryPalette: "blueprint" } },
+      {
+        $set: {
+          siteName: "دانشگاه ملی مهارت",
+          primaryPalette: "blueprint",
+          logoMediaId: null,
+          heroImageMediaId: null,
+          defaultNewsImageMediaId: null,
+          sectionImages: { hero: null, news: null, fields: null, services: null },
+        },
+        $setOnInsert: { _id: "site" },
+      },
       { upsert: true },
     );
 

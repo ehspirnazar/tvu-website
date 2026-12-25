@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { Types } from "mongoose";
-import { AdminUser, AuditLog, AuditLogImmutableError } from "../../src/models";
+import { AdminUser, AuditLog, AuditLogImmutableError, MediaAsset, News, NewsCategory, SiteSettings } from "../../src/models";
+import { getStorageAdapter } from "../../src/lib/storage";
 import { ADMIN, login, loginAsAdmin, resetLoginAttempts, withE2EDb } from "./helpers";
 
 test.beforeEach(async () => {
@@ -774,6 +775,204 @@ test.describe("کتابخانه رسانه", () => {
     await page.goto("/admin/media");
     await expect(page.getByRole("alert").filter({ hasText: "اجازه مدیریت رسانه را ندارید" })).toBeVisible();
     await expect(page.locator("#media-file")).toHaveCount(0);
+  });
+});
+
+test.describe("نمای سایت", () => {
+  // PNG یک‌پیکسلی معتبر (۱×۱) برای آزمون انتخاب از کتابخانه رسانه.
+  const TINY_PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
+    "base64",
+  );
+
+  async function chooseFromLibrary(page: Page, pickerTestId: string, filename: string) {
+    const picker = page.getByTestId(`media-picker-${pickerTestId}`);
+    await picker.locator("button").first().click();
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog).toBeVisible();
+    await dialog.locator('input[type="search"]').fill(filename);
+    await dialog.getByRole("button", { name: `انتخاب تصویر «${filename}»` }).click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(picker.getByRole("button", { name: /^تغییر تصویر/ })).toBeVisible();
+  }
+
+  async function resetAppearanceDefaults() {
+    await withE2EDb(async () => {
+      await SiteSettings.updateOne(
+        { _id: "site" },
+        {
+          $set: {
+            siteName: "دانشگاه ملی مهارت",
+            primaryPalette: "blueprint",
+            logoMediaId: null,
+            heroImageMediaId: null,
+            defaultNewsImageMediaId: null,
+            sectionImages: { hero: null, news: null, fields: null, services: null },
+          },
+        },
+      );
+    });
+  }
+
+  test("مدیر ارشد نام، پالت، لوگو و تصاویر را ذخیره می‌کند و در سایت عمومی و لاگ‌ها دیده می‌شود", async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90_000);
+    const stamp = Date.now();
+    const filename = `e2e-appearance-${stamp}.png`;
+    const newSiteName = `دانشگاه نمونه ${stamp}`;
+    const newsSlug = `e2e-appearance-noimg-${stamp}`;
+    const newsTitle = `خبر بدون تصویر آزمایشی ${stamp}`;
+    let uploadUrl = "";
+
+    try {
+      await loginAsAdmin(page);
+
+      // بارگذاری تصویر آزمایشی در کتابخانه رسانه
+      await page.goto("/admin/media");
+      await page.locator("#media-file").setInputFiles({ name: filename, mimeType: "image/png", buffer: TINY_PNG });
+      await page.getByRole("button", { name: "بارگذاری تصویر" }).click();
+      await expect(page.getByTestId("media-card").filter({ hasText: filename })).toHaveCount(1);
+      uploadUrl = await withE2EDb(async () => {
+        const media = await MediaAsset.findOne({ originalName: filename }).select("url").lean<{ url: string } | null>();
+        return media?.url ?? "";
+      });
+      expect(uploadUrl).toMatch(/^\/api\/media\/images\/[0-9a-f-]+\.png$/);
+
+      // خبر آزمایشی بدون تصویر برای بررسی تصویر پیش‌فرض خبرها
+      await withE2EDb(async () => {
+        const [superAdmin, category] = await Promise.all([
+          AdminUser.findOne({ role: "SUPER_ADMIN" }).select("_id").lean<{ _id: Types.ObjectId } | null>(),
+          NewsCategory.findOne({ slug: "education" }).select("_id").lean<{ _id: Types.ObjectId } | null>(),
+        ]);
+        expect(superAdmin).toBeTruthy();
+        expect(category).toBeTruthy();
+        const content = "متن کامل خبر آزمایشی بدون تصویر برای بررسی تصویر پیش‌فرض نمای سایت در صفحه خبر.";
+        await News.create({
+          title: newsTitle,
+          slug: newsSlug,
+          excerpt: "خلاصه خبر آزمایشی بدون تصویر برای بررسی تصویر پیش‌فرض نمای سایت.",
+          content,
+          contentText: content,
+          contentFormat: "plain",
+          image: null,
+          imageMediaId: null,
+          publisher: "آزمون خودکار",
+          status: "PUBLISHED",
+          isFeatured: false,
+          publishedAt: new Date(Date.now() - 3600_000),
+          deletedAt: null,
+          categoryId: category!._id,
+          authorId: superAdmin!._id,
+          updatedById: superAdmin!._id,
+        });
+      });
+
+      await page.goto("/admin/appearance");
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("نمای سایت");
+      await expect(page.locator("#siteName")).toHaveValue("دانشگاه ملی مهارت");
+
+      // اعتبارسنجی سمت کاربر: نام خالی و نام حاوی HTML
+      await page.locator("#siteName").fill("");
+      await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+      await expect(page.getByText("نام سایت باید دست‌کم ۲ کاراکتر باشد.")).toBeVisible();
+      await page.locator("#siteName").fill("<b>نقل</b>");
+      await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+      await expect(page.getByText("نام سایت نباید شامل کاراکترهای <، > یا آکولاد باشد.")).toBeVisible();
+
+      await page.locator("#siteName").fill(newSiteName);
+      await page.locator('label[for="palette-teal"]').click();
+      await expect(page.getByTestId("palette-preview")).toHaveAttribute("data-palette", "teal");
+
+      // پیش‌نمایش نباید تا پیش از ذخیره روی سایت عمومی اعمال شود
+      const publicBefore = await context.newPage();
+      await publicBefore.goto("/");
+      await expect(publicBefore.getByTestId("site-shell")).toHaveAttribute("data-palette", "blueprint");
+      await publicBefore.close();
+
+      await chooseFromLibrary(page, "logoMediaId", filename);
+      await chooseFromLibrary(page, "heroImageMediaId", filename);
+      await chooseFromLibrary(page, "defaultNewsImageMediaId", filename);
+      await chooseFromLibrary(page, "section-hero", filename);
+      await chooseFromLibrary(page, "section-news", filename);
+      await chooseFromLibrary(page, "section-fields", filename);
+      await chooseFromLibrary(page, "section-services", filename);
+
+      await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+      await expect(page.getByText("تنظیمات نمای سایت ذخیره شد.").first()).toBeVisible();
+
+      // مقادیر ذخیره‌شده پس از بارگذاری مجدد فرم باقی می‌مانند
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("#siteName")).toHaveValue(newSiteName);
+      await expect(page.locator("#palette-teal")).toBeChecked();
+      await expect(page.getByTestId("media-picker-logoMediaId").getByRole("button", { name: /^تغییر تصویر/ })).toBeVisible();
+
+      // اثر روی سایت عمومی: پالت، نام، لوگو، تصاویر بخش‌ها و تصویر پیش‌فرض خبر
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.goto("/");
+      const shell = page.getByTestId("site-shell");
+      await expect(shell).toHaveAttribute("data-palette", "teal");
+      const brand = await shell.evaluate((el) => getComputedStyle(el).getPropertyValue("--brand").trim().toLowerCase());
+      expect(brand).toBe("#0d5e5a");
+      await expect(page.getByRole("link", { name: `${newSiteName} — صفحه اصلی` }).first()).toBeVisible();
+      await expect(page.getByTestId("site-logo").first()).toHaveAttribute("src", uploadUrl);
+      await expect(page.locator("footer")).toContainText(newSiteName);
+      await expect(page.getByTestId("hero-image").locator("img")).toHaveAttribute("src", uploadUrl);
+      await expect(page.getByTestId("section-image-hero")).toBeVisible();
+      await expect(page.getByTestId("section-image-news")).toBeVisible();
+      await expect(page.getByTestId("section-image-fields")).toBeVisible();
+      await expect(page.getByTestId("section-image-services")).toBeVisible();
+      await expect(page.getByTestId("section-image-news").locator("img")).toHaveAttribute("src", uploadUrl);
+
+      await page.goto(`/news/${newsSlug}`);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(newsTitle);
+      await expect(page.locator("article img").first()).toHaveAttribute("src", uploadUrl);
+
+      // تصویر استفاده‌شده در نمای سایت در کتابخانه رسانه قابل حذف نیست
+      await page.goto(`/admin/media?q=${encodeURIComponent(filename)}`);
+      const usedCard = page.getByTestId("media-card").filter({ hasText: filename });
+      await expect(usedCard).toHaveCount(1);
+      await expect(usedCard).toContainText("در استفاده: ۷ مورد");
+      await expect(usedCard.getByRole("button", { name: `حذف تصویر «${filename}»` })).toBeDisabled();
+
+      // ثبت در گزارش فعالیت‌ها با فیلتر «ویرایش تنظیمات»
+      await page.goto("/admin/logs?action=SETTINGS_UPDATE");
+      const firstRow = page.locator("tbody tr").first();
+      await expect(firstRow).toContainText("ویرایش تنظیمات");
+      await expect(firstRow).toContainText("تنظیمات سایت");
+      await expect(firstRow).toContainText(`ویرایش نمای سایت «${newSiteName}»`);
+      await page.getByRole("button", { name: "جزئیات" }).first().click();
+      const details = page.getByRole("dialog");
+      await expect(details.getByRole("row").filter({ hasText: "siteName" })).toContainText(newSiteName);
+      await expect(details.getByRole("row").filter({ hasText: "primaryPalette" })).toContainText("teal");
+    } finally {
+      await resetAppearanceDefaults();
+      await withE2EDb(async () => {
+        await News.deleteOne({ slug: newsSlug });
+        const media = await MediaAsset.findOne({ originalName: filename })
+          .select("_id storageKey")
+          .lean<{ _id: Types.ObjectId; storageKey: string } | null>();
+        if (media) {
+          try {
+            await getStorageAdapter().delete(media.storageKey);
+          } catch {
+            // پاک‌سازی فایل یتیم مانع پایان آزمون نمی‌شود.
+          }
+          await MediaAsset.deleteOne({ _id: media._id });
+        }
+      });
+    }
+  });
+
+  test("مدیر بدون مجوز به نمای سایت دسترسی ندارد", async ({ page }) => {
+    await login(page, "e2e-plainadmin", "Plain-Admin-Test-1");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/admin/appearance");
+    await expect(page.getByRole("alert").filter({ hasText: "اجازه مدیریت نمای سایت را ندارید" })).toBeVisible();
+    await expect(page.locator("#siteName")).toHaveCount(0);
   });
 });
 

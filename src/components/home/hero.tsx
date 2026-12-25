@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Megaphone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import type { NewsListItem } from "@/services/news.service";
+import { SITE } from "@/content/site";
 import { formatJalaliDate } from "@/lib/utils/persian";
 
 /** ترکیب خطی طاق، خورشید و کتاب گشوده؛ نشانه‌ی هویت دانشگاهی و مهارتی. */
@@ -93,14 +94,31 @@ function AcademicArt() {
   );
 }
 
-export function Hero({ featured }: { featured: NewsListItem | null }) {
+export function Hero({
+  featured,
+  siteName = SITE.name,
+  heroImageUrl = null,
+  sectionImageUrl = null,
+}: {
+  featured: NewsListItem | null;
+  siteName?: string;
+  heroImageUrl?: string | null;
+  sectionImageUrl?: string | null;
+}) {
   return (
     <section aria-labelledby="hero-title" className="bg-hero-wash relative overflow-hidden border-b border-line">
-      <div className="container-page grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
+      {sectionImageUrl && (
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true" data-testid="section-image-hero">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={sectionImageUrl} alt="" className="size-full object-cover opacity-20" />
+          <div className="absolute inset-0 bg-paper/75" />
+        </div>
+      )}
+      <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
         <div className="space-y-7 lg:col-span-7">
           <p className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface/85 px-3.5 py-1.5 text-xs font-bold text-soft backdrop-blur">
             <span className="size-1.5 rounded-full bg-amber" aria-hidden="true" />
-            دانشگاه ملی مهارت · پایگاه اطلاع‌رسانی
+            {siteName} · پایگاه اطلاع‌رسانی
           </p>
           <h1 id="hero-title" className="type-display text-ink">
             مهارت‌آموزی دانشگاهی،
@@ -133,9 +151,16 @@ export function Hero({ featured }: { featured: NewsListItem | null }) {
         <div className="lg:col-span-5">
           <div className="mx-auto w-full max-w-lg overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
             <div className="bg-hero-wash flex items-center justify-center px-6 pb-2 pt-4 sm:px-10">
-              <div className="w-full max-w-[21rem]">
-                <AcademicArt />
-              </div>
+              {heroImageUrl ? (
+                <div data-testid="hero-image" className="w-full overflow-hidden rounded-2xl border border-line/70 bg-surface">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={heroImageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
+                </div>
+              ) : (
+                <div className="w-full max-w-[21rem]">
+                  <AcademicArt />
+                </div>
+              )}
             </div>
             {featured ? (
               <Link

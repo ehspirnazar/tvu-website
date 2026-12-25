@@ -2,11 +2,18 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { PublicField } from "@/lib/content/public-types";
 import { toFa } from "@/lib/utils/persian";
+import { NewsImage } from "@/components/news/news-image";
 import { FieldIconView } from "./field-icon";
 import { SectionHeading } from "./section-heading";
 
 /** فهرست سطری (شبیه فهرست یک کاتالوگ دانشگاهی) به‌جای شبکه کارت‌های هم‌شکل. */
-export function FieldsSection({ fields }: { fields: PublicField[] }) {
+export function FieldsSection({
+  fields,
+  sectionImageUrl = null,
+}: {
+  fields: PublicField[];
+  sectionImageUrl?: string | null;
+}) {
   return (
     <section id="fields" aria-labelledby="fields-title" className="container-page pt-20 sm:pt-28">
       <div className="grid gap-10 lg:grid-cols-12">
@@ -21,6 +28,14 @@ export function FieldsSection({ fields }: { fields: PublicField[] }) {
             <p className="border-s-2 border-amber/70 ps-4 text-sm leading-7 text-soft">
               این فهرست توسط مدیران سایت نگهداری می‌شود؛ برای رشته‌ها و آموزشکده‌های رسمی به وب‌سایت دانشگاه مراجعه کنید.
             </p>
+            {sectionImageUrl && (
+              <div
+                data-testid="section-image-fields"
+                className="mt-6 overflow-hidden rounded-2xl border border-line bg-sunken"
+              >
+                <NewsImage src={sectionImageUrl} alt="" className="aspect-[16/10] w-full" />
+              </div>
+            )}
           </div>
         </div>
 

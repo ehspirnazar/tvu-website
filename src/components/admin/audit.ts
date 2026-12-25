@@ -34,6 +34,7 @@ export const ACTION_TONE: Record<string, "success" | "teal" | "danger" | "neutra
   REQUEST_CHANGES: "teal",
   PUBLISH: "success",
   UNPUBLISH: "danger",
+  SETTINGS_UPDATE: "teal",
 };
 
 export const ENTITY_LABEL: Record<string, string> = {

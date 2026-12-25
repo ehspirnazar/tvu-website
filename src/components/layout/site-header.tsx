@@ -7,7 +7,15 @@ import { SystemsMenu } from "./systems-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileNav } from "./mobile-nav";
 
-export function SiteHeader({ services = staticPublicServices() }: { services?: PublicServiceLink[] }) {
+export function SiteHeader({
+  services = staticPublicServices(),
+  siteName = SITE.name,
+  logoUrl = null,
+}: {
+  services?: PublicServiceLink[];
+  siteName?: string;
+  logoUrl?: string | null;
+}) {
   return (
     <header className="sticky top-0 z-40">
       <div className="on-dark hidden border-b border-console-fg/10 bg-console text-console-fg md:block">
@@ -30,7 +38,7 @@ export function SiteHeader({ services = staticPublicServices() }: { services?: P
 
       <div className="border-b border-line bg-paper">
         <div className="container-page flex h-[4.25rem] items-center justify-between gap-4">
-          <Logo />
+          <Logo siteName={siteName} logoUrl={logoUrl} />
 
           <nav aria-label="منوی اصلی" className="hidden xl:block">
             <NavLinks />
@@ -62,7 +70,7 @@ export function SiteHeader({ services = staticPublicServices() }: { services?: P
 
           <div className="flex items-center gap-2 xl:hidden">
             <ThemeToggle />
-            <MobileNav services={services} />
+            <MobileNav services={services} siteName={siteName} logoUrl={logoUrl} />
           </div>
         </div>
       </div>

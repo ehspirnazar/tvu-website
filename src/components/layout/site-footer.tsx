@@ -5,14 +5,23 @@ import { staticPublicServices, type PublicServiceLink } from "@/lib/content/publ
 import { jalaliYear } from "@/lib/utils/persian";
 import { Logo } from "./logo";
 
-export function SiteFooter({ services = staticPublicServices() }: { services?: PublicServiceLink[] }) {
+export function SiteFooter({
+  services = staticPublicServices(),
+  siteName = SITE.name,
+  logoUrl = null,
+}: {
+  services?: PublicServiceLink[];
+  siteName?: string;
+  logoUrl?: string | null;
+}) {
+  const name = siteName.trim() || SITE.name;
   return (
     <footer className="mt-28 border-t border-line bg-surface">
       <div className="container-page grid gap-12 py-16 md:grid-cols-12">
         <div className="space-y-5 md:col-span-5">
-          <Logo />
+          <Logo siteName={name} logoUrl={logoUrl} />
           <p className="max-w-md text-sm leading-8 text-soft">
-            دانشگاه ملی مهارت، آموزش‌های فنی، حرفه‌ای و مهارتی را با رویکرد کارگاهی و پیوند با بازار کار ارائه می‌کند.
+            {name}، آموزش‌های فنی، حرفه‌ای و مهارتی را با رویکرد کارگاهی و پیوند با بازار کار ارائه می‌کند.
             این وب‌سایت یک بازطراحی دانشگاهی و غیررسمی است و جایگزین پایگاه رسمی دانشگاه نیست.
           </p>
           <a
@@ -68,8 +77,8 @@ export function SiteFooter({ services = staticPublicServices() }: { services?: P
 
       <div className="border-t border-line bg-paper/60">
         <div className="container-page flex flex-col gap-1.5 py-5 text-xs leading-6 text-soft sm:flex-row sm:items-center sm:justify-between">
-          <p>© {jalaliYear()} — پروژه بازطراحی وب‌سایت دانشگاه ملی مهارت (نمایشی و آموزشی)</p>
-          <p>نام و مالکیت معنوی دانشگاه ملی مهارت متعلق به خود دانشگاه است.</p>
+          <p>© {jalaliYear()} — پروژه بازطراحی وب‌سایت {name} (نمایشی و آموزشی)</p>
+          <p>نام و مالکیت معنوی {name} متعلق به خود دانشگاه است.</p>
         </div>
       </div>
     </footer>

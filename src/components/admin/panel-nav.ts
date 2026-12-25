@@ -43,7 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "سامانه",
     items: [
-      { href: "/admin/appearance", label: "نمای سایت", icon: Paintbrush, placeholder: true },
+      { href: "/admin/appearance", label: "نمای سایت", icon: Paintbrush },
       { href: "/admin/users", label: "کاربران و نقش‌ها", icon: Users },
       { href: "/admin/notifications", label: "اعلان‌ها", icon: Bell },
       { href: "/admin/settings", label: "تنظیمات", icon: Settings, placeholder: true },

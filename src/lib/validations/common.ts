@@ -7,7 +7,7 @@ export type ActionResult<T = undefined> =
 export function zodFieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "_form");
+    const key = issue.path.length > 0 ? issue.path.map(String).join(".") : "_form";
     if (!(key in out)) out[key] = issue.message;
   }
   return out;

@@ -253,6 +253,42 @@
 
 **محدودیت‌های 5f:** دسترسی فقط SUPER_ADMIN؛ پالت‌ها محدود به سه enum (بدون رنگ سفارشی)؛ ورود دستی URL تصویر ممکن نیست؛ در demo تنظیمات ثابت/پیش‌فرض است؛ `entityId` نمایش‌داده‌شده برای `SiteSettings` در جدول لاگ تصادفی است (recovery با `_id: "site"` درست کار می‌کند)؛ تصویر OG ثابت است.
 
+## Phase 5g — ویرایشگر متن غنی، پاک‌سازی HTML و صفحات عمومی اطلاعیه‌ها/رویدادها (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/content/rich-text.ts` — فهرست مجاز تگ/ویژگی (`RICH_TEXT_ALLOWED_TAGS`)، `sanitizeRichHtml` (DOMPurify + هوک `target/rel` برای پیوندها)، `richTextToPlainText`، `prepareStoredContent`، `contentTextLength`، `contentToEditorHtml`.
+- `src/lib/content/link.ts` — `normalizeLinkHref` (فقط http/https/mailto/tel، `/...` یا `#...`؛ رد `//`، فاصله و اسکیم خطرناک).
+- `src/lib/content/public-visibility.ts` — `publicAnnouncementWhere` (شامل فیلتر `expiresAt`)، `publicEventWhere`، `isAnnouncementPublic`.
+- `src/lib/content/announcements.ts` — `ANNOUNCEMENT_PRIORITY_META` (از `admin/content-status.ts` بازصادر می‌شود).
+- `src/lib/validations/content-format.ts` — `contentFormatRule` + بازصادر `contentTextLength`.
+- `src/components/admin/rich-text-editor.tsx` — ویرایشگر Tiptap (`immediatelyRender: false`)، نوار ابزار دسترس‌پذیر، نوار پیوند درون‌خطی با `normalizeLinkHref`.
+- `src/services/public-announcements.service.ts` و `src/services/public-events.service.ts` — فهرست/جزئیات عمومی با فیلتر انتشار + انقضا (و خروجی خالی در demo).
+- `src/components/content/announcement-card.tsx`، `event-card.tsx`، `content-list-skeleton.tsx`.
+- `src/app/(public)/announcements/(list)/page.tsx` + `loading.tsx`، `src/app/(public)/announcements/[slug]/page.tsx`، `src/app/(public)/events/(list)/page.tsx` + `loading.tsx`، `src/app/(public)/events/[slug]/page.tsx`.
+- `tests/unit/rich-text.test.ts` (۲۵ تست)، `tests/e2e/rich-content.spec.ts` (۲ تست).
+
+فایل‌های ویرایش‌شده:
+- `package.json`/`package-lock.json` — `@tiptap/react@3.35.3`، `@tiptap/starter-kit@3.35.3`، `@tiptap/pm@3.35.3`، `isomorphic-dompurify@4.10.0`.
+- `src/lib/validations/news.ts` و `content.ts` — `contentFormat` اختیاری + `superRefine` حداقل ۵۰ کاراکتر بر اساس `contentTextLength`.
+- `src/lib/actions/news.actions.ts` و `content.actions.ts` — `prepareStoredContent` پیش از ذخیره، snapshot شامل `contentFormat`.
+- `src/services/admin-news.service.ts` و `admin-content.service.ts` — برگرداندن `contentFormat`.
+- `src/components/admin/news-form.tsx`، `announcement-form.tsx`، `event-form.tsx` — `Controller` + `RichTextEditor` + ورودی مخفی `contentFormat`.
+- `src/app/admin/(panel)/{news,announcements,events}/{new,[id]}/page.tsx` — `contentFormat: "html"` و تبدیل محتوای قدیمی با `contentToEditorHtml` در صفحات ویرایش.
+- `src/components/news/news-content.tsx` + `src/app/(public)/news/[slug]/page.tsx` — شاخه html با پاک‌سازی دوباره و `.rich-content`؛ قالب plain بدون تغییر.
+- `src/app/globals.css` — استایل `.rte-*` و `.rich-content`.
+- `src/content/site.ts`، `src/components/layout/nav-links.tsx`، `src/app/sitemap.ts` — لینک‌های اطلاعیه‌ها/رویدادها و ورودی‌های نقشه سایت.
+- `tests/e2e/helpers.ts` (`fillRichContent`) و `tests/e2e/admin.spec.ts` — سازگار کردن سناریوهای `#content` با ویرایشگر غنی.
+
+**راستی‌آزمایی 5g:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۵ فایل / ۱۵۰ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (۴۹ تست، ۱٫۳ دقیقه). checkpoint: `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`.
+
+**تصمیم‌ها/نکات:**
+- پاک‌سازی HTML هم در نوشتن (Server Action) و هم در رندر (Server Component) انجام می‌شود؛ پیوند خارجی همیشه `target="_blank"` و `rel="noopener noreferrer nofollow"` می‌گیرد و `javascript:`/`data:` حذف می‌شوند.
+- قالب داده قدیمی `plain` پیش‌فرض می‌ماند و نمایش آن با `parseContent` قبلی تغییر نکرده است؛ فقط ویرایشگر هنگام باز کردن محتوای قدیمی آن را به HTML معادل تبدیل می‌کند و با `contentFormat: "html"` ذخیره می‌کند.
+- فهرست‌های `/announcements` و `/events` در گروه مسیر `(list)` قرار گرفتند تا `loading.tsx` فقط فهرست را بپوشاند و `notFound()` صفحات جزئیات واقعاً پاسخ ۴۰۴ بدهد.
+- سرویس‌های عمومی اطلاعیه/رویداد قبل از `connectDB` حالت demo را برمی‌گردانند؛ صفحه در demo حالت خالی نشان می‌دهد.
+
+**محدودیت‌های 5g:** ویرایشگر فقط قالب‌بندی محدود (زیرعنوان ۲/۳، فهرست، نقل‌قول، پیوند، پررنگ/مورب/زیرخط/خط‌خورده) دارد؛ تصویر/جدول/ویدئو داخل متن پشتیبانی نمی‌شود؛ در حالت demo فهرست اطلاعیه‌ها/رویدادها خالی است (fixtureها در Phase 6)؛ جست‌وجوی عمومی روی `contentText` با regex ساده و بدون ایندکس متنی است؛ تبدیل محتوای قدیمی به html در اولین ویرایش برگشت‌پذیر نیست (ولی نمایش یکسان است)؛ آزمون دسترس‌پذیری خودکار (axe) برای ویرایشگر اضافه نشده است.
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -262,10 +298,9 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 5f تکمیل و commit است** — checkpoint `bd0790c7547c110189f522a0bc5e263768175414`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۲۵ unit/۴۷ E2E/build). Phase 5e هم در `17498db7891396aefb81d1f4bf6da98375e0c4f5` است.
-2. Phase 5 ادامه: **5g** Tiptap (نصب وابستگی‌ها) + sanitize XSS + سازگار SSR + اتصال `contentFormat` (`plain`/`html`) برای خبر/اطلاعیه/رویداد → صفحات عمومی اطلاعیه‌ها/رویدادها با اعمال `expiresAt`. الگوی guard اکشن‌ها (media.actions/taxonomy.actions/appearance.actions) را تکرار کنید.
-3. Phase 6: demo mode (fixtures قطعی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
-4. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
+1. **Phase 5g تکمیل و commit است** — checkpoint `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۵۰ unit/۴۹ E2E/build). Phase 5f در `bd0790c7547c110189f522a0bc5e263768175414` است. **فاز ۵ کامل شده است.**
+2. Phase 6: demo mode (fixtures قطعی شامل اطلاعیه/رویداد برای صفحات عمومی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
+3. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
 
 ## خطاهای شناخته‌شده / محدودیت‌ها
 
@@ -278,3 +313,4 @@
 - demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.
 - کتابخانه رسانه (Phase 5e): محافظ حذف با بررسی کاربرد سرویس انجام می‌شود اما تراکنشی با ایجاد ارجاع هم‌زمان نیست؛ حذف فایل فیزیکی پس از Audit best-effort است؛ فقط ذخیره‌سازی محلی پشتیبانی می‌شود؛ آپلود به `experimental.serverActions.bodySizeLimit = "6mb"` وابسته است؛ بهینه‌سازی/تغییر اندازه/EXIF انجام نمی‌شود.
 - نمای سایت (Phase 5f): فقط SUPER_ADMIN؛ پالت‌ها سه enum ثابت (بدون رنگ سفارشی)؛ تصاویر فقط از کتابخانه رسانه (بدون URL دستی)؛ در demo مقدارهای پیش‌فرض ثابت؛ `entityId` جدول لاگ برای `SiteSettings` تصادفی است؛ تصویر OG ثابت `og-cover.png` است.
+- محتوای غنی (Phase 5g): ویرایشگر فقط قالب‌بندی محدود دارد (بدون تصویر/جدول/ویدئو درون متن)؛ محتوای قدیمی در اولین ویرایش به `html` تبدیل می‌شود؛ در demo فهرست اطلاعیه‌ها/رویدادها خالی است (fixture در Phase 6)؛ جست‌وجوی عمومی روی `contentText` با regex ساده است؛ آزمون a11y خودکار ویرایشگر اضافه نشده است.

@@ -5,7 +5,7 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a تا 5f ✅ تکمیل. فاز بعد: 5g (Tiptap، sanitize و صفحات عمومی اطلاعیه‌ها/رویدادها).
+- **فاز فعلی:** Phase 5 (CMS کامل) ✅ تکمیل (5a تا 5g). فاز بعد: Phase 6 (حالت demo read-only و سازگاری Vercel).
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
@@ -17,6 +17,7 @@
 - **checkpoint Phase 5d:** `8579482a52cb241ade900790bd243811946ea3ff`
 - **checkpoint Phase 5e:** `17498db7891396aefb81d1f4bf6da98375e0c4f5`
 - **checkpoint Phase 5f:** `bd0790c7547c110189f522a0bc5e263768175414`
+- **checkpoint Phase 5g:** `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -169,10 +170,25 @@
 
 **محدودیت‌ها:** فقط مدیر ارشد (SUPER_ADMIN) به نمای سایت دسترسی دارد و `MANAGE_APPEARANCE` به ADMIN واگذار نمی‌شود؛ تصاویر بخش‌ها فقط از کتابخانه رسانه انتخاب می‌شوند و ورود دستی URL ممکن نیست؛ پالت‌ها فقط سه مقدار enum هستند (بدون رنگ سفارشی/CSS دلخواه)؛ در حالت demo تنظیمات نمای سایت ثابت/پیش‌فرض است؛ شناسه رکورد `SiteSettings` در ستون «شناسه رکورد» گزارش فعالیت‌ها تصادفی نمایش داده می‌شود (بازیابی PENDING با `_id: "site"` انجام می‌شود)؛ لوگوی سفارشی فقط در `Logo` عمومی اعمال می‌شود و تصویر OG ثابت `og-cover.png` است.
 
+### Phase 5g — ویرایشگر متن غنی، پاک‌سازی HTML و صفحات عمومی اطلاعیه‌ها/رویدادها ✅ تکمیل و راستی‌آزمایی‌شده
+
+- وابستگی‌ها: `@tiptap/react@3.35.3`، `@tiptap/starter-kit@3.35.3`، `@tiptap/pm@3.35.3` و `isomorphic-dompurify@4.10.0` (نصب دقیق با نسخه ثابت در `package.json`/`package-lock.json`).
+- `src/lib/content/rich-text.ts` — فهرست مجاز سخت‌گیرانه تگ/ویژگی، `sanitizeRichHtml` با DOMPurify (هوک برای `target="_blank"` و `rel="noopener noreferrer nofollow"` روی پیوندهای خارجی و حذف `target/rel` بدون `href`)، `richTextToPlainText`، `prepareStoredContent(format, content)` (پاک‌سازی HTML + استخراج `contentText` در سمت سرور)، `contentTextLength` و `contentToEditorHtml` (تبدیل محتوای ساده قدیمی به HTML ویرایشگر و پاک‌سازی مجدد قالب html). `src/lib/content/link.ts` — `normalizeLinkHref` فقط http/https/mailto/tel، مسیر داخلی یا لنگر؛ بدون `//`، فاصله یا اسکیم خطرناک.
+- `src/lib/validations/content-format.ts` + به‌روزرسانی `news.ts`/`content.ts` — فیلد اختیاری `contentFormat` (`plain`/`html`؛ پیش‌فرض `plain` برای داده قدیمی) و اعتبارسنجی حداقل ۵۰ کاراکتر بر اساس متن قابل‌نمایش (`contentTextLength`).
+- اکشن‌ها/سرویس‌ها: `news.actions.ts` و `content.actions.ts` محتوای html را پیش از ذخیره با `prepareStoredContent` پاک‌سازی و `content`/`contentText`/`contentFormat` را ذخیره می‌کنند؛ snapshotهای Audit شامل `contentFormat` است؛ سرویس‌های پنل `contentFormat` را برمی‌گردانند.
+- ویرایشگر: `src/components/admin/rich-text-editor.tsx` — Tiptap با `immediatelyRender: false` (سازگار با SSR)، StarterKit با زیرعنوان ۲/۳، فهرست/نقل‌قول/پیوند/پررنگ/مورب/زیرخط/خط‌خورده/واگرد/ازنو، نوار پیوند درون‌خطی با اعتبارسنجی `normalizeLinkHref`، `role="textbox"` و `aria-label/aria-invalid/aria-describedby`، همگام‌سازی کنترل‌شده با `setContent(..., { emitUpdate: false })`. فرم‌های خبر/اطلاعیه/رویداد از `Controller` + ورودی مخفی `contentFormat="html"` استفاده می‌کنند؛ صفحات ویرایش محتوای ساده قدیمی را با `contentToEditorHtml` به ویرایشگر می‌دهند. CSS ویرایشگر و `.rich-content` در `globals.css`.
+- نمایش عمومی: `NewsContent` برای `contentFormat === "html"` محتوا را دوباره در سرور پاک‌سازی و با `.rich-content` رندر می‌کند (دفاع در عمق)؛ قالب `plain` قبلی بدون تغییر (شامل `parseContent`) رندر می‌شود. صفحه جزئیات خبر `contentFormat` را پاس می‌دهد.
+- صفحات عمومی جدید: `/announcements` و `/announcements/[slug]`، `/events` و `/events/[slug]` با `force-dynamic`، metadata/OG، breadcrumb، کارت‌ها، جست‌وجو، صفحه‌بندی، EmptyState و skeleton بارگذاری (فهرست‌ها در گروه `(list)` تا `notFound()` صفحات جزئیات واقعاً ۴۰۴ برگرداند). فیلتر عمومی `status: PUBLISHED, deletedAt: null, publishedAt <= now` و برای اطلاعیه `expiresAt == null` یا `> now` در `src/lib/content/public-visibility.ts`. سرویس‌های `public-announcements.service.ts` و `public-events.service.ts` در حالت demo بدون اتصال DB خروجی خالی برمی‌گردانند.
+- ناوبری/نقشه سایت: افزودن «اطلاعیه‌ها» و «رویدادها» به `NAV_LINKS` (فوتر خودکار) و ورودی‌های آن‌ها در `sitemap.ts` فقط برای محتوای عمومی مجاز؛ عنوان «حوزه‌ها»/«سامانه‌ها» برای جا شدن در نوار دسکتاپ کوتاه شد و لینک «اخبار و اطلاعیه‌ها» → `/news` حفظ شد. `ANNOUNCEMENT_PRIORITY_META` به `src/lib/content/announcements.ts` منتقل و از `admin/content-status.ts` بازصادر شد.
+- تست‌ها: `tests/unit/rich-text.test.ts` (۲۵ تست: sanitize/XSS، پیوند امن، متن ساده، `prepareStoredContent`، `normalizeLinkHref`، اعتبارسنجی `contentFormat` و visibility) → مجموع ۱۵۰ تست / ۱۵ فایل. `tests/e2e/rich-content.spec.ts` (۲ تست: ویرایشگر غنی با نوار ابزار + پیوند نامعتبر/معتبر، بررسی سند ذخیره‌شده، نمایش عمومی، دفاع در عمق XSS با HTML آلوده مستقیم در DB؛ صفحات عمومی اطلاعیه/رویداد شامل انقضا، پیش‌نویس، جست‌وجو و ۴۰۴)؛ سناریوهای قدیمی `#content` در `admin.spec.ts` با `fillRichContent` یا پاراگراف ساده سازگار شدند.
+
+**راستی‌آزمایی 5g:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۵ فایل / ۱۵۰ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۴۹ تست**، ۱٫۳ دقیقه). checkpoint: `fbf074197bf92aa4f461e7fafd65dbe53b56a7ac`.
+
+**محدودیت‌ها:** ویرایشگر فقط زیرمجموعه‌ای از قالب‌بندی (بدون تصویر/جدول/ویدئو/رنگ دلخواه) دارد و تصویر جداگانه از کتابخانه رسانه انتخاب می‌شود؛ HTML ذخیره‌شده در هر حال در سرور با فهرست مجاز پاک می‌شود و اسکیم‌های خطرناک پیوند پذیرفته نمی‌شوند؛ در حالت demo فهرست اطلاعیه‌ها/رویدادها خالی است (fixtureهای demo در Phase 6)؛ جست‌وجوی عمومی روی `contentText` با regex ساده (بدون ایندکس متنی) انجام می‌شود؛ محتوای ساده قدیمی در اولین ویرایش به `html` تبدیل و ذخیره می‌شود (نمایش یکسان می‌ماند)؛ متن‌های ذخیره‌شده پیش از 5g با `contentFormat: "plain"` بدون تغییر نمایش داده می‌شوند؛ ویرایشگر غنی هنوز در آزمون‌های اختصاصی کیبورد/دسترس‌پذیری (axe) بررسی نشده است.
+
 ### باقی‌مانده فاز ۵
 
-- **5d (باقی‌مانده):** صفحات عمومی اطلاعیه‌ها/رویدادها (در صورت نیاز؛ `expiresAt` هنوز عمومی اعمال نمی‌شود)
-- **5g:** ویرایشگر Tiptap (نصب شود) + sanitize XSS + سازگار SSR + اتصال به محتوای خبر/اطلاعیه/رویداد
+- موردی باقی نمانده است؛ 5a تا 5g (از جمله صفحات عمومی اطلاعیه‌ها/رویدادها و اعمال `expiresAt`) تکمیل و commit شده‌اند. فاز ۶ در ادامه می‌آید.
 
 ## فاز ۶ — حالت demo read-only + سازگاری Vercel ⏳ شروع‌نشده
 
@@ -213,3 +229,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5d: CRUD حوزه‌های آموزشی/لینک‌های سریع + تجمیع DB در سایت عمومی + Seed + تست‌ها؛ typecheck/lint/۱۰۷ unit/build/۴۳ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5e: کتابخانه رسانه (بارگذاری/فهرست/پیش‌نمایش/محافظ حذف/Audit) + رفع ignore پوشه storage + تست‌ها؛ typecheck/lint/۱۱۴ unit/build/۴۵ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5f: نمای سایت (نام/پالت/لوگو/تصاویر بخش‌ها از کتابخانه با انتخاب‌گر، Audit `SETTINGS_UPDATE`، اعمال عمومی، تست‌ها)؛ typecheck/lint/۱۲۵ unit/build/۴۷ E2E | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | Phase 5g: ویرایشگر Tiptap + DOMPurify + `contentFormat` + صفحات عمومی اطلاعیه‌ها/رویدادها با `expiresAt`؛ typecheck/lint/۱۵۰ unit/build/۴۹ E2E | ✅ |

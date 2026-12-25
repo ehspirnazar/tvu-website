@@ -5,7 +5,7 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a تا 5e ✅ تکمیل. فاز بعد: 5f (نمای سایت)، سپس 5g (Tiptap و صفحات عمومی اطلاعیه‌ها/رویدادها).
+- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a تا 5f ✅ تکمیل. فاز بعد: 5g (Tiptap، sanitize و صفحات عمومی اطلاعیه‌ها/رویدادها).
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
@@ -16,6 +16,7 @@
 - **checkpoint Phase 5c:** `7ae41eeb0c54c39e07216e43e8f5bf50b63c41dc`
 - **checkpoint Phase 5d:** `8579482a52cb241ade900790bd243811946ea3ff`
 - **checkpoint Phase 5e:** `17498db7891396aefb81d1f4bf6da98375e0c4f5`
+- **checkpoint Phase 5f:** `bd0790c7547c110189f522a0bc5e263768175414`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -154,11 +155,24 @@
 
 **محدودیت‌ها:** بررسی کاربرد و حذف رسانه تراکنشی نیست (در فاصله بین بررسی و حذف نرم، ارجاع هم‌زمان ممکن است؛ DB تراکنش فعال ندارد)؛ حذف فایل پس از ثبت Audit به‌صورت best-effort است (اگر شکست بخورد رکورد حذف‌شده می‌ماند و فایل یتیم با کلید تصادفی باقی می‌ماند)؛ فقط ذخیره‌سازی محلی فعال است (آداپتور S3/ابر وجود ندارد)؛ تغییر اندازه/بهینه‌سازی/حذف EXIF و تولید نسخه‌های واکنش‌گرا انجام نمی‌شود؛ ابعاد فقط از هدر خوانده می‌شود و برای فرمت‌های ناشناخته `null` است؛ آپلود از طریق Server Action به سقف بدنه ۶ مگابایت نیاز دارد (در استقرارهای دارای محدودیت پلتفرم باید بررسی شود).
 
+### Phase 5f — نمای سایت (Appearance) ✅ تکمیل و راستی‌آزمایی‌شده
+
+- `src/lib/content/appearance.ts` — ثابت‌های `SITE_PALETTES` (`blueprint`/`teal`/`amber`)، `DEFAULT_SITE_NAME`، `PALETTE_META` (برچسب/توضیح/نمونه رنگ) و `SECTION_IMAGE_LABELS`؛ `isLibraryImageUrl` (فقط `/api/media/images/<uuid>.jpg|png|webp`) و `isSafePublicImageUrl` (کتابخانه/مسیر محلی/https).
+- `src/lib/validations/appearance.ts` — `appearanceSchema`: نام سایت trim/۲ تا ۱۲۰ کاراکتر، رد `<` `>` `{}` و کاراکترهای کنترلی/جهت‌ی، enum پالت، شناسه رسانه خالی یا ObjectId، تصاویر بخش‌ها فقط URL کتابخانه رسانه. `zodFieldErrors` در `src/lib/validations/common.ts` برای مسیرهای تودرتو مثل `sectionImages.hero` به‌روزرسانی شد (سازگار با فیلدهای flat قبلی).
+- `src/services/admin-appearance.service.ts` — `getAdminAppearance` (مقادیر فعلی + گزینه‌های کتابخانه رسانه تا ۲۰۰ مورد به‌علاوه تصاویر انتخاب‌شده قدیمی‌تر)؛ `src/services/public-settings.service.ts` — `getPublicSiteSettings` با `cache`، resolve امن شناسه‌های رسانه (فقط `deletedAt: null`) و fallback پیش‌فرض/demo.
+- `src/lib/actions/appearance.actions.ts` — `updateAppearanceAction` با `assertAdmin` + `hasPermission(admin, "MANAGE_APPEARANCE")` (فقط SUPER_ADMIN)، اعتبارسنجی سرور، اطمینان از وجود و حذف‌نشدن تصاویر در `MediaAsset` (شناسه و URL)، `runAuditedWrite` با `SETTINGS_UPDATE`/entityType `SiteSettings` و before/after، ذخیره `updatedById`/`lastAuditId`/`appliedAuditIds` به‌صورت upsert روی `_id: "site"`، revalidate مسیرهای عمومی و پنل.
+- پنل: `src/app/admin/(panel)/appearance/page.tsx` واقعی (`force-dynamic`) با `PermissionDenied`؛ `appearance-form.tsx` (فرم RHF + zod، انتخاب پالت با پیش‌نمایش زنده، نام سایت، انتخاب‌گر لوگو/هیرو/تصویر پیش‌فرض خبر/۴ تصویر بخش‌ها، نمایش خطاهای سرور)؛ `media-picker.tsx` (مودال جست‌وجو/انتخاب از کتابخانه با پیش‌نمایش و پاک‌کردن انتخاب، بدون ورود دستی URL)؛ حذف placeholder «نمای سایت» از `panel-nav.ts`؛ افزودن `SETTINGS_UPDATE` به فیلتر `/admin/logs` و `ACTION_TONE`.
+- سایت عمومی: `(public)/layout.tsx` اکنون `force-dynamic`، `data-palette` روی پوسته + `bg-paper text-ink`، `generateMetadata` پویا (نام/OG/Twitter با حفظ تصویر پیش‌فرض)، ارسال `siteName`/`logoUrl` به هدر/فوتر/منوی موبایل؛ `Logo` نمایش لوگوی کتابخانه یا نشان پیش‌فرض و نام پویا. CSS پالت‌های `teal`/`amber` (روشن و تیره) در `globals.css` فقط با انتخابگر `[data-palette=...]` (بدون تزریق CSS). هیرو: تصویر اصلی جای طرح نمادین و تصویر اختیاری پس‌زمینه؛ بخش‌های اخبار/حوزه‌ها/خدمات تصویر شاخص اختیاری؛ تصویر پیش‌فرض خبر در صفحه اصلی، فهرست و جزئیات خبر و OG.
+- Seed/آزمون‌ها: `tests/unit/appearance.test.ts` (۱۱ تست: schema، تودرتویی خطاها، ثابت‌ها، اعتبار URL) → مجموع ۱۲۵ تست / ۱۴ فایل؛ `tests/e2e/global-setup.ts` هر بار تنظیمات نمای سایت را به پیش‌فرض برمی‌گرداند؛ ۲ تست E2E جدید در describe «نمای سایت»: اعتبارسنجی، ذخیره نام/پالت/لوگو/۷ تصویر از کتابخانه، عدم اعمال پیش‌نمایش قبل از ذخیره، اثر عمومی (پالت CSS، نام، لوگو، تصاویر بخش‌ها، تصویر پیش‌فرض خبر)، محافظ حذف رسانه با ۷ کاربرد، لاگ `SETTINGS_UPDATE` + جزئیات، و رد مدیر بدون مجوز؛ پاک‌سازی تنظیمات/خبر/رسانه در `finally`.
+
+**راستی‌آزمایی 5f:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۴ فایل / ۱۲۵ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۴۷ تست**، ۱٫۲ دقیقه). checkpoint: `bd0790c7547c110189f522a0bc5e263768175414`.
+
+**محدودیت‌ها:** فقط مدیر ارشد (SUPER_ADMIN) به نمای سایت دسترسی دارد و `MANAGE_APPEARANCE` به ADMIN واگذار نمی‌شود؛ تصاویر بخش‌ها فقط از کتابخانه رسانه انتخاب می‌شوند و ورود دستی URL ممکن نیست؛ پالت‌ها فقط سه مقدار enum هستند (بدون رنگ سفارشی/CSS دلخواه)؛ در حالت demo تنظیمات نمای سایت ثابت/پیش‌فرض است؛ شناسه رکورد `SiteSettings` در ستون «شناسه رکورد» گزارش فعالیت‌ها تصادفی نمایش داده می‌شود (بازیابی PENDING با `_id: "site"` انجام می‌شود)؛ لوگوی سفارشی فقط در `Logo` عمومی اعمال می‌شود و تصویر OG ثابت `og-cover.png` است.
+
 ### باقی‌مانده فاز ۵
 
 - **5d (باقی‌مانده):** صفحات عمومی اطلاعیه‌ها/رویدادها (در صورت نیاز؛ `expiresAt` هنوز عمومی اعمال نمی‌شود)
-- **5f:** نمای سایت فقط SUPER_ADMIN (لوگو/هیرو/تصویر پیش‌فرض/فوتر/پالت‌ها؛ validation؛ بدون تزریق HTML/JS/CSS)
-- **5g:** ویرایشگر Tiptap (نصب شود) + sanitize XSS + سازگار SSR + اتصال به محتوای خبر/اطلاعیه
+- **5g:** ویرایشگر Tiptap (نصب شود) + sanitize XSS + سازگار SSR + اتصال به محتوای خبر/اطلاعیه/رویداد
 
 ## فاز ۶ — حالت demo read-only + سازگاری Vercel ⏳ شروع‌نشده
 
@@ -198,3 +212,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5c: CRUD اطلاعیه‌ها/رویدادها + گردش کاری و اعلان مشترک + تست‌ها؛ typecheck/lint/۹۷ unit/build/۴۰ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5d: CRUD حوزه‌های آموزشی/لینک‌های سریع + تجمیع DB در سایت عمومی + Seed + تست‌ها؛ typecheck/lint/۱۰۷ unit/build/۴۳ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5e: کتابخانه رسانه (بارگذاری/فهرست/پیش‌نمایش/محافظ حذف/Audit) + رفع ignore پوشه storage + تست‌ها؛ typecheck/lint/۱۱۴ unit/build/۴۵ E2E | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | Phase 5f: نمای سایت (نام/پالت/لوگو/تصاویر بخش‌ها از کتابخانه با انتخاب‌گر، Audit `SETTINGS_UPDATE`، اعمال عمومی، تست‌ها)؛ typecheck/lint/۱۲۵ unit/build/۴۷ E2E | ✅ |

@@ -219,6 +219,40 @@
 
 **محدودیت‌های 5e:** بررسی کاربرد + حذف نرم تراکنشی نیست؛ حذف فایل best-effort است (یتیم‌ماندن فایل در صورت خطا)؛ فقط ذخیره‌سازی محلی؛ بدون بهینه‌سازی/تغییر اندازه/حذف EXIF؛ ابعاد فقط از هدر و در صورت ناشناخته بودن `null`.
 
+## Phase 5f — نمای سایت (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/content/appearance.ts` — `SITE_PALETTES`، `DEFAULT_SITE_NAME`، `PALETTE_META`، `SECTION_IMAGE_LABELS`، `isLibraryImageUrl` (UUID کتابخانه) و `isSafePublicImageUrl`.
+- `src/lib/validations/appearance.ts` — `appearanceSchema` (نام ۲..۱۲۰ بدون `<`/`>`/`{}`/کنترل، enum پالت، شناسه‌های رسانه اختیاری معتبر، `sectionImages` فقط URL کتابخانه).
+- `src/services/admin-appearance.service.ts` — `getAdminAppearance` (مقادیر فرم + گزینه‌های کتابخانه رسانه و تصاویر انتخاب‌شده قدیمی‌تر از ۲۰۰ مورد اخیر).
+- `src/services/public-settings.service.ts` — `getPublicSiteSettings` (cache؛ resolve رسانه‌های غیرحذف‌شده؛ fallback پیش‌فرض/demo).
+- `src/lib/actions/appearance.actions.ts` — `updateAppearanceAction`: `assertAdmin` + `MANAGE_APPEARANCE` (فقط SUPER_ADMIN)، اعتبارسنجی، بررسی وجود تصاویر در `MediaAsset`، `runAuditedWrite` با `SETTINGS_UPDATE` و before/after، upsert روی `_id: "site"` با `lastAuditId`/`appliedAuditIds`، revalidate.
+- `src/components/admin/appearance-form.tsx` + `media-picker.tsx` — فرم و انتخاب‌گر مودالی کتابخانه رسانه (جست‌وجو، پیش‌نمایش، پاک‌کردن انتخاب).
+- `tests/unit/appearance.test.ts` — ۱۱ تست.
+
+فایل‌های ویرایش‌شده:
+- `src/app/admin/(panel)/appearance/page.tsx` — صفحه واقعی `force-dynamic` با `PermissionDenied`.
+- `src/components/admin/panel-nav.ts` — حذف placeholder «نمای سایت».
+- `src/app/admin/(panel)/logs/page.tsx` + `src/components/admin/audit.ts` — افزودن `SETTINGS_UPDATE` به فیلتر و رنگ نشان.
+- `src/lib/validations/common.ts` — `zodFieldErrors` مسیر کامل تودرتو (`sectionImages.hero`) را برمی‌گرداند.
+- `src/app/globals.css` — پالت‌های `teal`/`amber` (روشن/تیره) فقط با `[data-palette=...]`.
+- `src/app/(public)/layout.tsx` — `force-dynamic`، `data-palette`/`data-testid="site-shell"`، metadata پویا (با حفظ کامل OG/Twitter)، ارسال نام/لوگو به هدر/فوتر/منوی موبایل.
+- `src/components/layout/logo.tsx`، `site-header.tsx`، `site-footer.tsx`، `mobile-nav.tsx` — نام سایت و لوگوی پویا (نشان SVG پیش‌فرض در نبود لوگو).
+- `src/components/home/hero.tsx` + `news-section.tsx` + `fields-section.tsx` + `services-section.tsx` + `src/app/(public)/(home)/page.tsx` — تصویر هیرو/پس‌زمینه و تصاویر شاخص بخش‌ها و تصویر پیش‌فرض خبر.
+- `src/app/(public)/news/(list)/page.tsx` + `news/[slug]/page.tsx` — تصویر پیش‌فرض خبر در فهرست/جزئیات/OG.
+- `tests/e2e/global-setup.ts` — بازگرداندن تنظیمات نمای سایت به پیش‌فرض در هر اجرا.
+- `tests/e2e/admin.spec.ts` — describe «نمای سایت» (۲ تست: چرخه ذخیره/اثر عمومی/محافظ حذف رسانه/لاگ + رد مدیر بدون مجوز؛ پاک‌سازی در `finally`).
+
+**راستی‌آزمایی 5f:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۴ فایل / ۱۲۵ تست) · build ✅ · `npm run test:e2e` ✅ (۴۷ تست، ۱٫۲ دقیقه). checkpoint: `bd0790c7547c110189f522a0bc5e263768175414`.
+
+**تصمیم‌ها/نکات:**
+- تغییر پالت فقط از طریق enum و attribute `data-palette` و متغیرهای CSS از پیش تعریف‌شده است؛ هیچ CSS/HTML/JS از ورودی کاربر ذخیره یا تزریق نمی‌شود.
+- تصاویر بخش‌ها به‌صورت URL در `sectionImages` ذخیره می‌شوند اما سرور فقط URLهایی را می‌پذیرد که دقیقاً متعلق به یک `MediaAsset` غیرحذف‌شده باشد؛ انتخاب‌گر پنل فقط شناسه/URL کتابخانه را ارسال می‌کند.
+- `getPublicSiteSettings` با React `cache` در layout/page/metadata همان درخواست dedupe می‌شود؛ رندر عمومی force-dynamic است تا تغییرات بلافاصله دیده شوند.
+- در نبود لوگو/تصویر یا با مقادیر پیش‌فرض، خروجی عمومی دقیقاً مانند قبل است (سازگار با تست‌های عمومی موجود).
+
+**محدودیت‌های 5f:** دسترسی فقط SUPER_ADMIN؛ پالت‌ها محدود به سه enum (بدون رنگ سفارشی)؛ ورود دستی URL تصویر ممکن نیست؛ در demo تنظیمات ثابت/پیش‌فرض است؛ `entityId` نمایش‌داده‌شده برای `SiteSettings` در جدول لاگ تصادفی است (recovery با `_id: "site"` درست کار می‌کند)؛ تصویر OG ثابت است.
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -228,8 +262,8 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 5e تکمیل و commit است** — checkpoint `17498db7891396aefb81d1f4bf6da98375e0c4f5`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۱۴ unit/۴۵ E2E/build). توجه: `src/lib/storage/*` اکنون در Git ردیابی می‌شود (قبلاً `.gitignore` آن را ignore می‌کرد).
-2. Phase 5 ادامه: **5f** نمای سایت فقط SUPER_ADMIN (`SiteSettings`، `SETTINGS_UPDATE`، انتخاب تصویر از کتابخانه رسانه با `getMediaUsage` موجود، پالت‌ها، لوگو/هیرو/تصویر پیش‌فرض/بخش‌ها) → **5g** Tiptap + sanitize و اتصال `contentFormat` → صفحات عمومی اطلاعیه‌ها/رویدادها. الگوی guard اکشن‌ها (media.actions/taxonomy.actions) را تکرار کنید.
+1. **Phase 5f تکمیل و commit است** — checkpoint `bd0790c7547c110189f522a0bc5e263768175414`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۲۵ unit/۴۷ E2E/build). Phase 5e هم در `17498db7891396aefb81d1f4bf6da98375e0c4f5` است.
+2. Phase 5 ادامه: **5g** Tiptap (نصب وابستگی‌ها) + sanitize XSS + سازگار SSR + اتصال `contentFormat` (`plain`/`html`) برای خبر/اطلاعیه/رویداد → صفحات عمومی اطلاعیه‌ها/رویدادها با اعمال `expiresAt`. الگوی guard اکشن‌ها (media.actions/taxonomy.actions/appearance.actions) را تکرار کنید.
 3. Phase 6: demo mode (fixtures قطعی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
 4. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
 
@@ -243,3 +277,4 @@
 - سایت عمومی حوزه‌ها/خدمات را از DB می‌خواند (Phase 5d)؛ داده‌های ثابت `fields.ts`/`SERVICES` فقط در حالت demo یا fallbackهای خارج از چیدمان عمومی (مثل `not-found`) استفاده می‌شوند.
 - demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.
 - کتابخانه رسانه (Phase 5e): محافظ حذف با بررسی کاربرد سرویس انجام می‌شود اما تراکنشی با ایجاد ارجاع هم‌زمان نیست؛ حذف فایل فیزیکی پس از Audit best-effort است؛ فقط ذخیره‌سازی محلی پشتیبانی می‌شود؛ آپلود به `experimental.serverActions.bodySizeLimit = "6mb"` وابسته است؛ بهینه‌سازی/تغییر اندازه/EXIF انجام نمی‌شود.
+- نمای سایت (Phase 5f): فقط SUPER_ADMIN؛ پالت‌ها سه enum ثابت (بدون رنگ سفارشی)؛ تصاویر فقط از کتابخانه رسانه (بدون URL دستی)؛ در demo مقدارهای پیش‌فرض ثابت؛ `entityId` جدول لاگ برای `SiteSettings` تصادفی است؛ تصویر OG ثابت `og-cover.png` است.

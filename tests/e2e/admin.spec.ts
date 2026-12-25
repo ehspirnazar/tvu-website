@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Types } from "mongoose";
-import { AuditLog, AuditLogImmutableError } from "../../src/models";
+import { AdminUser, AuditLog, AuditLogImmutableError } from "../../src/models";
 import { ADMIN, login, loginAsAdmin, resetLoginAttempts, withE2EDb } from "./helpers";
 
 test.beforeEach(async () => {
@@ -282,5 +282,99 @@ test.describe("پروفایل مدیر", () => {
     await expect(page).toHaveURL(/\/admin\/login\?changed=1/);
     await login(page);
     await expect(page).toHaveURL(/\/admin\/dashboard/);
+  });
+});
+
+test.describe("مدیریت کاربران", () => {
+  const createdUsername = "e2e-user-created";
+  const createdEmail = "e2e-user-created@example.com";
+  const createPassword = "Create-Password-1";
+  const resetPassword = "Reset-Password-1";
+  const finalPassword = "Changed-Password-2";
+
+  test("ایجاد کاربر از فرم و نمایان شدن در فهرست", async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto("/admin/users/new");
+    await page.waitForLoadState("networkidle");
+    await page.locator("#username").fill(createdUsername);
+    await page.locator("#email").fill(createdEmail);
+    await page.locator("#password").fill(createPassword);
+    await page.getByRole("button", { name: "ایجاد کاربر" }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    const row = page.locator("tbody tr").filter({ hasText: createdUsername });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("نویسنده");
+    await expect(row).toContainText("تغییر رمز الزامی");
+  });
+
+  test("ویرایش نقش و بازنشانی رمز عبور با ثبت لاگ", async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto("/admin/users");
+    await page.locator("tbody tr").filter({ hasText: createdUsername }).getByRole("link", { name: "ویرایش" }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("#role")).toHaveValue("AUTHOR");
+    await page.locator("#role").selectOption("EDITOR");
+    await page.locator("#newPassword").fill(resetPassword);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(page.locator("tbody tr").filter({ hasText: createdUsername })).toContainText("ویرایشگر");
+
+    // جدیدترین رکورد لاگ: ویرایش کاربر + بازنشانی رمز عبور
+    await page.goto("/admin/logs");
+    await expect(page.locator("tbody tr").first()).toContainText("ویرایش کاربر");
+  });
+
+  test("ورود با رمز بازنشانی‌شده و الزام تغییر رمز", async ({ page }) => {
+    await login(page, createdUsername, createPassword);
+    await expect(page.getByRole("alert").filter({ hasText: "درست نیست" })).toBeVisible();
+    await login(page, createdUsername, resetPassword);
+    await expect(page).toHaveURL(/\/admin\/profile/);
+    await expect(page.getByRole("alert").filter({ hasText: "رمز عبور" })).toBeVisible();
+
+    // تا تعیین رمز جدید، سایر صفحات پنل باز نمی‌شوند
+    await page.goto("/admin/dashboard");
+    await expect(page).toHaveURL(/\/admin\/profile/);
+
+    await page.locator("#currentPassword").fill(resetPassword);
+    await page.locator("#newPassword").fill(finalPassword);
+    await page.locator("#confirmPassword").fill(finalPassword);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/login\?changed=1/);
+
+    await login(page, createdUsername, finalPassword);
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+  });
+
+  test("مدیر بدون مجوز «مدیریت کاربران» از ماژول رد می‌شود", async ({ page }) => {
+    await login(page, "e2e-plainadmin", "Plain-Admin-Test-1");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/admin/users");
+    await expect(page.getByRole("alert").filter({ hasText: "اجازه مدیریت کاربران را ندارید" })).toBeVisible();
+    await page.goto("/admin/users/new");
+    await expect(page.getByRole("alert").filter({ hasText: "اجازه ایجاد کاربر" })).toBeVisible();
+  });
+
+  test("حساب مدیر ارشد محافظت‌شده است: بدون ویرایش و صفحه ۴۰۴", async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto("/admin/users");
+    const superRow = page.locator("tbody tr").filter({ hasText: "مدیر ارشد" });
+    await expect(superRow).toHaveCount(1);
+    await expect(superRow).toContainText("حساب محافظت‌شده");
+    await expect(superRow.getByRole("link", { name: "ویرایش" })).toHaveCount(0);
+
+    const superId = await withE2EDb(async () => {
+      const doc = await AdminUser.findOne({ role: "SUPER_ADMIN" }).select("_id").lean<{ _id: Types.ObjectId } | null>();
+      expect(doc, "حساب مدیر ارشد در دیتابیس تست وجود دارد").toBeTruthy();
+      return doc!._id.toString();
+    });
+    const res = await page.goto(`/admin/users/${superId}`);
+    // صفحات پنل به‌دلیل loading.tsx استریم می‌شوند؛ وضعیت 200 می‌ماند ولی UIِ not-found با متای noindex
+    // رندر می‌شود و فرم ویرایش هرگز نمایش داده نمی‌شود (رفتار استاندارد Next.js برای استریم — مانند news/[id]).
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "صفحه‌ای که دنبالش بودید پیدا نشد" })).toBeVisible();
+    await expect(page.getByRole("form")).toHaveCount(0);
+    // دو لایه noindex فعال‌اند: robots خودِ layout پنل + متای noindex که Next برای notFound تزریق می‌کند؛
+    // asserted فقط کافی است پاسخ با متای robots=noindex علامت‌گذاری شده باشد.
+    await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toHaveCount(1);
   });
 });

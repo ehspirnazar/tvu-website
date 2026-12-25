@@ -22,8 +22,11 @@ export default async function globalSetup(): Promise<void> {
 
   await mongoose.connect(E2E_URI, { bufferCommands: false, serverSelectionTimeoutMS: 5_000 });
   try {
-    // Indexها فقط ساخته می‌شوند؛ هیچ حذف یا پاک‌سازی گروهی انجام نمی‌شود.
+    // فقط ایندکس‌ها ساخته می‌شوند؛ پاک‌سازی هدفمند فقط حساب‌های تستی با پیشوند مشخص را پوشش می‌دهد.
     await Promise.all([AdminUser.createIndexes(), NewsCategory.createIndexes(), SiteSettings.createIndexes()]);
+
+    // پاک‌سازی هدفمند حساب‌های ساخته‌شده توسط آزمون‌های ماژول کاربران تا یکتایی نام/ایمیل در اجراهای بعدی تداخل نکند.
+    await AdminUser.deleteMany({ username: { $regex: /^e2e-user-/ } });
 
     const passwordHash = await hashPassword(password);
     const superAdmin = await AdminUser.findOne({ role: "SUPER_ADMIN" }).select("_id").lean<{ _id: Types.ObjectId } | null>();
@@ -77,6 +80,28 @@ export default async function globalSetup(): Promise<void> {
           tokenVersion: 0,
         },
         $setOnInsert: { username: firstLoginUsername },
+      },
+      { upsert: true },
+    );
+
+    // حساب تستی بدون مجوز مدیریت کاربران (برای آزمون رد دسترسی ماژول کاربران؛ فقط دیتابیس E2E).
+    const plainAdminUsername = "e2e-plainadmin";
+    await AdminUser.updateOne(
+      { username: plainAdminUsername },
+      {
+        $set: {
+          email: "e2e-plainadmin@example.com",
+          passwordHash: await hashPassword("Plain-Admin-Test-1"),
+          role: "ADMIN",
+          permissions: [],
+          isActive: true,
+          mustChangePassword: false,
+          disabledAt: null,
+          lastAuditId: null,
+          appliedAuditIds: [],
+          tokenVersion: 0,
+        },
+        $setOnInsert: { username: plainAdminUsername },
       },
       { upsert: true },
     );

@@ -48,6 +48,22 @@ export const ROLE_LABELS: Record<Role, string> = {
   AUTHOR: "نویسنده",
 };
 
+/** برچسب فارسی مجوزها (فقط برای نمایش؛ هیچ اثری بر منطق مجوزها ندارد). */
+export const PERMISSION_LABELS: Record<Permission, string> = {
+  MANAGE_USERS: "مدیریت کاربران",
+  MANAGE_NEWS: "مدیریت اخبار",
+  MANAGE_ANNOUNCEMENTS: "مدیریت اطلاعیه‌ها",
+  MANAGE_EVENTS: "مدیریت رویدادها",
+  MANAGE_MEDIA: "مدیریت رسانه",
+  MANAGE_CATEGORIES: "مدیریت دسته‌ها",
+  MANAGE_QUICK_LINKS: "مدیریت لینک‌های سریع",
+  MANAGE_EDUCATION: "مدیریت حوزه آموزشی",
+  MANAGE_NOTIFICATIONS: "مدیریت اعلان‌ها",
+  VIEW_AUDIT_LOGS: "مشاهده گزارش فعالیت‌ها",
+  MANAGE_SETTINGS: "مدیریت تنظیمات",
+  MANAGE_APPEARANCE: "مدیریت نمای سایت",
+};
+
 export type PermissionActor = {
   id: string;
   role: Role;

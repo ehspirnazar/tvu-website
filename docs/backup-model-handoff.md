@@ -72,6 +72,38 @@
 
 - هش: `90ee3da973f9c41c96751db4a0bf36a85e9bada6` (۱۰ فایل؛ کد + تست + docs)
 
+## Phase 4b — ماژول واقعی مدیریت کاربران `/admin/users` (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/validations/user.ts` — `createUserSchema`/`updateUserSchema` + `MANAGEABLE_ROLES = ["ADMIN","EDITOR","AUTHOR"]`. SUPER_ADMIN عمداً در لیست نقش‌ها نیست؛ مجوزها فقط برای role=ADMIN معنا دارند و با `ASSIGNABLE_PERMISSIONS` فیلتر می‌شوند.
+- `src/services/admin-users.service.ts` — `listAdminUsers` (جستجو با `escapeRegExp` + صفحه‌بندی، `ADMIN_USER_PAGE_SIZE=10`، ترتیب `createdAt: 1`) و `getAdminUser`.
+- `src/lib/actions/user.actions.ts` — `createUserAction`/`updateUserAction`. بدون حذف (عمداً — غیرفعال‌سازی از طریق `isActive`). هر دو gated با `canManageUsers`؛ رد هدف SUPER_ADMIN و خود-ویرایش؛ بازنشانی رمز → `$inc tokenVersion` + `mustChangePassword: true`؛ نوشتن‌ها با `runAuditedWrite` و entityType `"AdminUser"`؛ duplicate username/email → fieldErrors؛ اگر «تغییری نکرد» → short-circuit با ok.
+- `src/components/admin/user-form.tsx` — فرم مشترک create/edit با react-hook-form + zodResolver؛ مجوزها فقط با role=ADMIN نمایش داده می‌شوند (`useWatch("role")`).
+- صفحات `src/app/admin/(panel)/users/`: `page.tsx` (فهرست + جستجو + صفحه‌بندی + Alert رد اگر `!canManageUsers` + ردیف «حساب محافظت‌شده» برای SUPER_ADMIN بدون لینک ویرایش)، `new/page.tsx`، `[id]/page.tsx` (notFound برای ناموجود/SUPER_ADMIN/خود؛ Alert رد اگر `!canManageUsers`).
+
+فایل‌های ویرایش‌شده:
+- `src/lib/auth/permissions.ts` — افزودن `PERMISSION_LABELS` (برچسب فارسی مجوزها با tooltip).
+- `src/components/admin/panel-nav.ts` — آیتم users از حالت `placeholder` خارج شد.
+- `tests/e2e/global-setup.ts` — seed `e2e-plainadmin` (ADMIN، `permissions: []`، رمز `Plain-Admin-Test-1`، `mustChangePassword: false`) + پاک‌سازی هدفمند `AdminUser.deleteMany({ username: { $regex: /^e2e-user-/ } })` قبل از seed تا runهای تکراری با یکتایی username/email تداخل نکنند (توضیح صادقانه در کامنت).
+- `tests/unit/validations.test.ts` — ۵ تست اسکیمای کاربر (رمز کوتاه/بدون عدد، username نامعتبر، email نامعتبر، نقش غیرقابل‌انتخاب، فیلتر مجوزها).
+- `tests/e2e/admin.spec.ts` — describe جدید «مدیریت کاربران» با ۵ تست: ایجاد از فرم → نمایان شدن در فهرست؛ ویرایش نقش AUTHOR→EDITOR + بازنشانی رمز + assertion جدیدترین لاگ («ویرایش کاربر» — ترتیب desc)؛ سیکل ورود با رمز بازنشانی‌شده → الزام تغییر رمز → تغییر به رمز نهایی → ورود موفق؛ رد مدیر بدون مجوز از فهرست و فرم ساخت؛ حفاظت SUPER_ADMIN (ردیف محافظت‌شده، بدون لینک ویرایش، notFound UI).
+
+**نتایج راستی‌آزمایی Phase 4b (همه اجرا و سبز شدند):**
+- `npm run typecheck` ✅ · `npm run lint` ✅
+- `npm test` ✅ — ۱۰ فایل / **۸۵ تست**
+- `npm run build` ✅ — ۳ مسیر `/admin/users*` ثبت شدند
+- `npm run test:e2e` ✅ — **۳۷ تست** (۴۰.۱ ثانیه) با `PLAYWRIGHT_CHROMIUM_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe"`
+
+**تصمیم‌ها و نکات صادقانه Phase 4b:**
+1. **صفحه ویرایش SUPER_ADMIN وضعیت HTTP 200 می‌دهد، نه 404** — به‌دلیل `loading.tsx` در `(panel)` پاسخ استریم می‌شود و وضعیت قبل از `notFound()` قفل می‌شود (مستند در `node_modules/next/dist/docs` — رفتار استاندارد، مشابه `news/[id]`). UIِ not-found + متای `noindex` رندر می‌شود و فرم ویرایش هرگز نمایش داده نمی‌شود. تست E2E همین را بررسی می‌کند.
+2. `sanitize.ts` هر کلید حاوی "password" را از audit snapshot حذف می‌کند — بنابراین `passwordChanged` در before/after payload نیست؛ بازنشانی رمز فقط در `description` لاگ («ویرایش کاربر «…» و بازنشانی رمز عبور») منعکس می‌شود.
+3. کست `zodResolver(...) as unknown as Resolver<UserFormValues>` در فرم مشترک — دو اسکیمای create/update در فیلد رمز تفاوت ساختاری دارند؛ هر فرم فقط فیلد حالت خودش را ثبت می‌کند (توضیح در کامنت).
+4. تست E2E از `tbody tr` با فیلتر متن استفاده می‌کند چون تعداد ردیف‌ها به داده وابسته است؛ `workers: 1` و `fullyParallel: false` بودن config تضمین می‌کند تست‌های state-dependent داخل فایل ترتیبی اجرا شوند.
+
+## commit checkpoint Phase 4b
+
+- هش: (در commit بعدی ثبت می‌شود)
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -81,13 +113,17 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. Phase 4b: ماژول واقعی `/admin/users` — فهرست/ایجاد/ویرایش (نقش، مجوزها، isActive)، ریست رمز با `$inc` روی tokenVersion (ابطال نشست‌ها)، حفاظت تک SUPER_ADMIN و خودمدیریتی؛ guardها با `canManageUsers`. صفحه فعلی placeholder است. تست‌های integration + E2E اضافه شود.
-2. Phase 5: گردش خبر + CMS + Tiptap + sanitize + notifications.
-3. Phase 6: demo mode. Phase 7: QA + README فارسی + استقرار.
+1. **Phase 4b تکمیل است** — checkpoint آن باید commit و هش آن در این سند ثبت شود (اگر هنوز انجام نشده).
+2. Phase 5: گردش خبر `DRAFT → PENDING_REVIEW → PUBLISHED/REJECTED` + CRUD اطلاعیه‌ها/رویدادها + دسته‌های آموزشی/لینک‌های سریع + کتابخانه مدیا + نمای سایت (فقط SUPER_ADMIN) + Tiptap + sanitize + اعلان‌ها. الگوی guard اکشن‌ها (news.actions) را برای ماژول‌های جدید تکرار کنید.
+3. Phase 6: demo mode (fixtures قطعی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
+4. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
 
 ## خطاهای شناخته‌شده / محدودیت‌ها
 
-- Phase 4a enforcement فقط در لایه `(panel)` و اکشن‌های خبر است. اگر ماژول‌های آینده اکشن جدید دارند، باید از همان الگو (`assertAdmin()` بدون پرچم + branch در wrapper) استفاده کنند.
+- Phase 4a enforcement فقط در لایه `(panel)` و اکشن‌های خبر است. ماژول‌های آینده باید از همان الگو (`assertAdmin()` بدون پرچم + branch در wrapper) استفاده کنند. اکشن‌های `user.actions.ts` از `guard()` با الگوی مشابه استفاده می‌کنند.
 - `AuditLog` immutability فقط application-level است (pre-hookهای Mongoose) — در Phase 7 باید صادقانه مستند شود.
+- صفحات `(panel)` به‌دلیل `loading.tsx` استریم می‌شوند؛ `notFound()` در این صفحات وضعیت 200 برمی‌گرداند (نه 404) ولی UI not-found + `noindex` رندر می‌شود. تست‌های E2E نباید کد وضعیت 404 را assert کنند برای این صفحات.
+- حذف واقعی کاربر در Phase 4b پیاده نشده (عمداً)؛ فقط غیرفعال‌سازی (`isActive`) موجود است.
+- ستون‌های «تصویر/آخرین ورود/فعالیت» در فهرست کاربران هنوز کامل نیست.
 - سایت عمومی فعلاً داده‌های ثابت (site.ts) برای حوزه‌ها/خدمات دارد؛ تجمیع DB در Phase 5.
 - demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.

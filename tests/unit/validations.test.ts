@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newsSchema } from "@/lib/validations/news";
 import { profileSchema } from "@/lib/validations/profile";
 import { loginSchema } from "@/lib/validations/auth";
+import { createUserSchema, updateUserSchema } from "@/lib/validations/user";
 import { passwordRule } from "@/lib/validations/common";
 
 const validNews = {
@@ -82,5 +83,30 @@ describe("loginSchema", () => {
   it("فیلدهای خالی رد می‌شوند", () => {
     expect(loginSchema.safeParse({ identifier: " ", password: "" }).success).toBe(false);
     expect(loginSchema.safeParse({ identifier: "admin", password: "x" }).success).toBe(true);
+  });
+});
+
+describe("user schemas", () => {
+  const validCreate = { username: "valid-user", email: "valid-user@example.com", password: "abcdefghi1", role: "AUTHOR" as const, permissions: [], isActive: true };
+  it("createUserSchema ورودی معتبر را می‌پذیرد و پیش‌فرض‌ها را تنظیم می‌کند", () => {
+    const r = createUserSchema.safeParse({ username: "valid-user", email: "valid-user@example.com", password: "abcdefghi1", role: "AUTHOR" });
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.permissions).toEqual([]);
+    expect(r.success && r.data.isActive).toBe(true);
+  });
+  it("نقش SUPER_ADMIN رد می‌شود (حساب یگانه و محافظت‌شده)", () => {
+    expect(createUserSchema.safeParse({ ...validCreate, role: "SUPER_ADMIN" }).success).toBe(false);
+  });
+  it("مجوز MANAGE_APPEARANCE رد می‌شود", () => {
+    expect(createUserSchema.safeParse({ ...validCreate, role: "ADMIN", permissions: ["MANAGE_APPEARANCE"] }).success).toBe(false);
+  });
+  it("رمز ضعیف رد می‌شود", () => {
+    expect(createUserSchema.safeParse({ ...validCreate, password: "short1" }).success).toBe(false);
+  });
+  it("updateUserSchema: رمز خالی مجاز (بدون تغییر) و رمز ضعیف رد می‌شود", () => {
+    const base = { username: "valid-user", email: "valid-user@example.com", role: "ADMIN" as const, permissions: ["MANAGE_NEWS"], isActive: true };
+    expect(updateUserSchema.safeParse({ ...base, newPassword: "" }).success).toBe(true);
+    expect(updateUserSchema.safeParse({ ...base, newPassword: "short" }).success).toBe(false);
+    expect(updateUserSchema.safeParse({ ...base, newPassword: "resetpass123" }).success).toBe(true);
   });
 });

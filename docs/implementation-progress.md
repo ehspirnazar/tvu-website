@@ -9,7 +9,7 @@
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
-- **checkpoint Phase 4a:** (هش در commit مستندات بعدی ثبت می‌شود)
+- **checkpoint Phase 4a:** `90ee3da973f9c41c96751db4a0bf36a85e9bada6`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -84,3 +84,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۰) + `build` + `test:e2e` (۳۱) پس از Phase 3 | ✅ همه سبز |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 4a: الزام تغییر رمز (session guards + profile banner + guard خبرها + تست E2E) | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۰) + `build` + `test:e2e` (۳۲) پس از Phase 4a | ✅ همه سبز |
+| ۲۰۲۶‑۱۲‑۲۵ | checkpoint Phase 4a → commit `90ee3da` | ✅ |

@@ -70,7 +70,7 @@
 
 ## commit checkpoint Phase 4a
 
-- هش: (در commit بعدی به‌عنوان commit مستندات ثبت می‌شود)
+- هش: `90ee3da973f9c41c96751db4a0bf36a85e9bada6` (۱۰ فایل؛ کد + تست + docs)
 
 ## تصمیم‌های معماری (برای بازبینی)
 

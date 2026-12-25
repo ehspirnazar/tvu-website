@@ -18,10 +18,14 @@ import { getClientIp } from "@/lib/utils/ip";
 export async function updateProfileAction(input: unknown): Promise<ActionResult> {
   let passwordChanged = false;
   try {
-    const admin = await assertAdmin();
+    // تغییر رمز دقیقاً همان کاری است که برای رفع الزام لازم است؛ پس این اکشن مجاز است.
+    const admin = await assertAdmin({ duringPasswordChange: true });
     const parsed = profileSchema.safeParse(input);
     if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error), message: "ورودی‌ها را بررسی کنید." };
     const data = parsed.data;
+    if (admin.mustChangePassword && !data.newPassword) {
+      return { ok: false, fieldErrors: { newPassword: "برای دسترسی به پنل، تعیین رمز عبور جدید الزامی است." } };
+    }
     await connectDB();
     const ip = getClientIp(await headers());
 

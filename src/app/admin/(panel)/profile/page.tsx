@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CalendarClock, LogIn, ShieldCheck } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
 import { ProfileForm } from "@/components/admin/profile-form";
+import { Alert } from "@/components/ui/form";
 import { requireAdmin } from "@/lib/auth/session";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatJalaliDate } from "@/lib/utils/persian";
@@ -9,7 +10,7 @@ import { formatJalaliDate } from "@/lib/utils/persian";
 export const metadata: Metadata = { title: "پروفایل من" };
 
 export default async function ProfilePage() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ duringPasswordChange: true });
   const info = [
     { icon: ShieldCheck, label: "نقش", value: `${ROLE_LABELS[admin.role]} (${admin.role})` },
     { icon: CalendarClock, label: "تاریخ ایجاد حساب", value: formatJalaliDate(admin.createdAt, true) },
@@ -19,10 +20,15 @@ export default async function ProfilePage() {
   return (
     <>
       <PageTitle title="پروفایل من" description="مدیریت اطلاعات حساب و رمز عبور." />
+      {admin.mustChangePassword && (
+        <div className="mb-6">
+          <Alert tone="danger">برای دسترسی به بخش‌های پنل باید ابتدا رمز عبور را تغییر دهید.</Alert>
+        </div>
+      )}
       <div className="grid gap-8 lg:grid-cols-3">
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-6 lg:col-span-2" aria-labelledby="acc">
           <h2 id="acc" className="mb-6 text-lg font-extrabold">اطلاعات حساب</h2>
-          <ProfileForm username={admin.username} email={admin.email} />
+          <ProfileForm username={admin.username} email={admin.email} passwordRequired={admin.mustChangePassword} />
         </section>
         <aside className="h-fit space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-6">
           <h2 className="text-lg font-extrabold">وضعیت حساب</h2>

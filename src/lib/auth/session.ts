@@ -56,10 +56,12 @@ export const getAdmin = cache(async (): Promise<CurrentAdmin | null> => {
   };
 });
 
-/** برای Server Componentها و صفحات: در نبود نشست به صفحه ورود هدایت می‌کند. */
-export async function requireAdmin(): Promise<CurrentAdmin> {
+/** برای Server Componentها و صفحات: در نبود نشست به صفحه ورود هدایت می‌کند.
+ *  اگر تغییر رمز الزامی باشد (اولین ورود یا ریست توسط مدیر)، کاربر فقط به صفحه پروفایل هدایت می‌شود. */
+export async function requireAdmin(opts?: AdminAccessOptions): Promise<CurrentAdmin> {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
+  if (admin.mustChangePassword && !opts?.duringPasswordChange) redirect("/admin/profile");
   return admin;
 }
 
@@ -69,9 +71,21 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class PasswordChangeRequiredError extends Error {
+  constructor() {
+    super("PASSWORD_CHANGE_REQUIRED");
+  }
+}
+
+type AdminAccessOptions = {
+  /** وقتی تغییر رمز الزامی است، فقط صفحه پروفایل برای کاربر باز می‌ماند. */
+  duringPasswordChange?: boolean;
+};
+
 /** برای Server Actionها و Route Handlerها: بدون نشست معتبر خطا پرتاب می‌کند. */
-export async function assertAdmin(): Promise<CurrentAdmin> {
+export async function assertAdmin(opts?: AdminAccessOptions): Promise<CurrentAdmin> {
   const admin = await getAdmin();
   if (!admin) throw new UnauthorizedError();
+  if (admin.mustChangePassword && !opts?.duringPasswordChange) throw new PasswordChangeRequiredError();
   return admin;
 }

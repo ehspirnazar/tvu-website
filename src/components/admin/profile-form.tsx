@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { profileSchema, type ProfileInput } from "@/lib/validations/profile";
 import { updateProfileAction } from "@/lib/actions/profile.actions";
 
-export function ProfileForm({ username, email }: { username: string; email: string }) {
+export function ProfileForm({ username, email, passwordRequired = false }: { username: string; email: string; passwordRequired?: boolean }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const {
@@ -57,9 +57,14 @@ export function ProfileForm({ username, email }: { username: string; email: stri
       </div>
 
       <fieldset className="space-y-5 rounded-[var(--radius-card)] border border-line p-5">
-        <legend className="px-2 text-sm font-extrabold">تغییر رمز عبور (اختیاری)</legend>
+        <legend className="px-2 text-sm font-extrabold">{passwordRequired ? "تغییر رمز عبور (الزامی در اولین ورود)" : "تغییر رمز عبور (اختیاری)"}</legend>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="رمز عبور جدید" htmlFor="newPassword" error={e("newPassword")} hint="حداقل ۱۰ کاراکتر، شامل حرف و عدد. برای تغییر ندادن، خالی بگذارید.">
+          <Field
+            label="رمز عبور جدید"
+            htmlFor="newPassword"
+            error={e("newPassword")}
+            hint={passwordRequired ? "برای دسترسی به بخش‌های پنل، تعیین رمز جدید الزامی است." : "حداقل ۱۰ کاراکتر، شامل حرف و عدد. برای تغییر ندادن، خالی بگذارید."}
+          >
             <Input id="newPassword" type="password" autoComplete="new-password" dir="ltr" className="text-start" invalid={!!errors.newPassword} {...d("newPassword")} {...register("newPassword")} />
           </Field>
           <Field label="تکرار رمز جدید" htmlFor="confirmPassword" error={e("confirmPassword")}>

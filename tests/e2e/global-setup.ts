@@ -59,6 +59,28 @@ export default async function globalSetup(): Promise<void> {
       });
     }
 
+    // حساب تستی با الزام تغییر رمز در اولین ورود (فقط دیتابیس E2E؛ هر بار با اعتبارنامه شناخته‌شده بازنشانی می‌شود).
+    const firstLoginUsername = "e2e-firstlogin";
+    await AdminUser.updateOne(
+      { username: firstLoginUsername },
+      {
+        $set: {
+          email: "e2e-firstlogin@example.com",
+          passwordHash: await hashPassword("First-Login-Test-1"),
+          role: "AUTHOR",
+          permissions: [],
+          isActive: true,
+          mustChangePassword: true,
+          disabledAt: null,
+          lastAuditId: null,
+          appliedAuditIds: [],
+          tokenVersion: 0,
+        },
+        $setOnInsert: { username: firstLoginUsername },
+      },
+      { upsert: true },
+    );
+
     const categories = [
       { name: "اطلاعیه", slug: "announcement" },
       { name: "رویداد", slug: "event" },

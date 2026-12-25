@@ -5,10 +5,11 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 3 ✅ تکمیل — فاز بعدی: Phase 4 (مدیریت کاربران/نقش‌ها/مجوزها)
+- **فاز فعلی:** Phase 4a ✅ تکمیل — فاز بعدی: Phase 4b (ماژول واقعی مدیریت کاربران `/admin/users`)
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
+- **checkpoint Phase 4a:** (هش در commit مستندات بعدی ثبت می‌شود)
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -81,3 +82,5 @@
 | ۲۰۲۶‑۱۲‑۲۵ | checkpoint فازهای ۱–۲ → commit `b542e43` | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | پیاده‌سازی Phase 3 (shell + placeholders + فیلتر وضعیت اخبار) | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۰) + `build` + `test:e2e` (۳۱) پس از Phase 3 | ✅ همه سبز |
+| ۲۰۲۶‑۱۲‑۲۵ | Phase 4a: الزام تغییر رمز (session guards + profile banner + guard خبرها + تست E2E) | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۰) + `build` + `test:e2e` (۳۲) پس از Phase 4a | ✅ همه سبز |

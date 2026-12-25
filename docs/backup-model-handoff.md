@@ -43,6 +43,35 @@
 
 - هش: `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
 
+## Phase 4a — الزام تغییر رمز در اولین ورود (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+**مسئله که رفع شد:** فیلد `mustChangePassword` در مدل وجود داشت و صفحه ورود به `/admin/profile` هدایت می‌کرد، ولی هیچ enforcement سمت سرور وجود نداشت — کاربر با رمز اولیه می‌توانست کل پنل را مرور کند.
+
+فایل‌های ویرایش‌شده:
+- `src/lib/auth/session.ts` — `PasswordChangeRequiredError` + نوع `AdminAccessOptions { duringPasswordChange?: boolean }`. `requireAdmin(opts?)` اگر `mustChangePassword` و پرچم نگذاشته باشد → redirect به `/admin/profile`؛ `assertAdmin(opts?)` همان وضعیت → throw. چون `getAdmin` با `cache()` per-request است، layout و page یک نتیجه را می‌بینند.
+- `src/app/admin/(panel)/layout.tsx` — `requireAdmin({ duringPasswordChange: true })` (جلوگیری از حلقه redirect؛ مسدودسازی واقعی در صفحات/اکشن‌ها).
+- `src/app/admin/(panel)/profile/page.tsx` — همان پرچم + بنر `Alert tone="danger"` (role="alert") وقتی `mustChangePassword` + پاس دادن `passwordRequired` به فرم.
+- `src/lib/actions/profile.actions.ts` — `assertAdmin({ duringPasswordChange: true })` (تغییر رمز دقیقاً کاری است که الزام را رفع می‌کند) + اگر `mustChangePassword` و `newPassword` خالی باشد → fieldError (وگرنه کاربر بدون تغییر «ذخیره» می‌کند و در بلوکی می‌ماند).
+- `src/lib/actions/news.actions.ts` — import + یک branch در `guard()`: «ابتدا باید رمز عبور را تغییر دهید…». هر ۵ اکشن خبر از این wrapper عبور می‌کنند (grep شد: تمام `assertAdmin()` بدون پرچم داخل guard هستند).
+- `src/components/admin/profile-form.tsx` — prop `passwordRequired`: legend «الزامی در اولین ورود» + hint متفاوت.
+- `tests/e2e/global-setup.ts` — seed کاربر `e2e-firstlogin` / `e2e-firstlogin@example.com` با رمز `First-Login-Test-1`، نقش AUTHOR، `mustChangePassword: true` (upsert/reset هر run؛ فقط دیتابیس E2E).
+- `tests/e2e/admin.spec.ts` — تست جدید: ورود → redirect به profile + بنر alert → `/admin/dashboard` مسدود (redirect) → تغییر رمز به `Changed-Password-2` → redirect به `/admin/login?changed=1` (ابطال نشست‌ها با tokenVersion) → ورود مجدد → dashboard باز می‌شود.
+
+**نتایج راستی‌آزمایی Phase 4a (همه اجرا و سبز شدند):**
+- `npm run typecheck` ✅ · `npm run lint` ✅
+- `npm test` ✅ — ۱۰ فایل / ۸۰ تست
+- `npm run build` ✅
+- `npm run test:e2e` ✅ — **۳۲ تست** (۵۳.۹ ثانیه)
+
+**تصمیم‌ها:**
+1. SUPER_ADMIN موجود در E2E با `mustChangePassword: false` seed می‌شود → ۳۱ تست قبلی دست‌نخورده.
+2. بنر با `tone="danger"` انتخاب شد چون `Alert` فقط danger را `role="alert"` رندر می‌کند (بقیه `role="status"`) — assert تست بدون change در `form.tsx` کار می‌کند.
+3. مسدودسازی فقط در صفحات `(panel)` و اکشن‌ها است؛ proxy تغییری نکرد (احتمالاً پرچم لازم نمی‌شود چون صفحه ورود خودش mustChangePassword را در result فرم بررسی می‌کند).
+
+## commit checkpoint Phase 4a
+
+- هش: (در commit بعدی به‌عنوان commit مستندات ثبت می‌شود)
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -52,12 +81,13 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. Phase 4: مدیریت کاربران (server-side حفاظت SUPER_ADMIN، تغییر اجباری رمز، ابطال نشست‌ها) — ابتدا `src/lib/auth/session.ts` و `permissions.ts` را دقیق بخوانید؛ این subsystem پرخطر است. قوانین فعلی `permissions.ts` بررسی‌شده و تست‌شده هستند (unit tests موجود).
+1. Phase 4b: ماژول واقعی `/admin/users` — فهرست/ایجاد/ویرایش (نقش، مجوزها، isActive)، ریست رمز با `$inc` روی tokenVersion (ابطال نشست‌ها)، حفاظت تک SUPER_ADMIN و خودمدیریتی؛ guardها با `canManageUsers`. صفحه فعلی placeholder است. تست‌های integration + E2E اضافه شود.
 2. Phase 5: گردش خبر + CMS + Tiptap + sanitize + notifications.
 3. Phase 6: demo mode. Phase 7: QA + README فارسی + استقرار.
 
 ## خطاهای شناخته‌شده / محدودیت‌ها
 
+- Phase 4a enforcement فقط در لایه `(panel)` و اکشن‌های خبر است. اگر ماژول‌های آینده اکشن جدید دارند، باید از همان الگو (`assertAdmin()` بدون پرچم + branch در wrapper) استفاده کنند.
 - `AuditLog` immutability فقط application-level است (pre-hookهای Mongoose) — در Phase 7 باید صادقانه مستند شود.
 - سایت عمومی فعلاً داده‌های ثابت (site.ts) برای حوزه‌ها/خدمات دارد؛ تجمیع DB در Phase 5.
 - demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.

@@ -7,8 +7,9 @@ import { requireAdmin } from "@/lib/auth/session";
 export const dynamic = "force-dynamic";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  // لایه اصلی احراز هویت سمت سرور (علاوه بر proxy)
-  const admin = await requireAdmin();
+  // لایه اصلی احراز هویت سمت سرور (علاوه بر proxy). پرچم duringPasswordChange فقط برای
+  // باز ماندن صفحه پروفایل است؛ مسدودسازی واقعی در تک‌تک صفحات و اکشن‌ها انجام می‌شود.
+  const admin = await requireAdmin({ duringPasswordChange: true });
   return (
     <AdminShell
       username={admin.username}

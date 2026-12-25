@@ -62,6 +62,27 @@ test.describe("احراز هویت و امنیت", () => {
     await login(page, ADMIN.email.toUpperCase());
     await expect(page).toHaveURL(/\/admin\/dashboard/);
   });
+
+  test("الزام تغییر رمز در اولین ورود: پنل مسدود تا تعیین رمز جدید", async ({ page }) => {
+    await login(page, "e2e-firstlogin", "First-Login-Test-1");
+    await expect(page).toHaveURL(/\/admin\/profile/);
+    await expect(page.getByRole("alert").filter({ hasText: "رمز عبور" })).toBeVisible();
+
+    // تا تعیین رمز جدید، سایر صفحات پنل باز نمی‌شوند
+    await page.goto("/admin/dashboard");
+    await expect(page).toHaveURL(/\/admin\/profile/);
+
+    // تعیین رمز جدید → ابطال همه نشست‌ها و هدایت به ورود با پیام تغییر رمز
+    await page.locator("#currentPassword").fill("First-Login-Test-1");
+    await page.locator("#newPassword").fill("Changed-Password-2");
+    await page.locator("#confirmPassword").fill("Changed-Password-2");
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/login\?changed=1/);
+
+    // ورود با رمز جدید → دسترسی کامل به پنل
+    await login(page, "e2e-firstlogin", "Changed-Password-2");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+  });
 });
 
 test.describe("پنل مدیریت: CRUD اخبار + لاگ", () => {

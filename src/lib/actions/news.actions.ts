@@ -6,7 +6,7 @@ import { Types } from "mongoose";
 import { connectDB } from "@/lib/db/mongoose";
 import { News, NewsCategory } from "@/models";
 import type { NewsStatus } from "@/models/enums";
-import { assertAdmin, UnauthorizedError, type CurrentAdmin } from "@/lib/auth/session";
+import { assertAdmin, PasswordChangeRequiredError, UnauthorizedError, type CurrentAdmin } from "@/lib/auth/session";
 import {
   canCreateContent,
   canDeleteContent,
@@ -86,6 +86,7 @@ async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResul
     return await fn();
   } catch (e) {
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
+    if (e instanceof PasswordChangeRequiredError) return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };
     if (e instanceof MutationNotAppliedError) return { ok: false, message: e.message };
     if (isDuplicateKeyError(e)) return { ok: false, fieldErrors: ERR_SLUG };
     console.error("[news.action]", e);

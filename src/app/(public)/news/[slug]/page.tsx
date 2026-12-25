@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/news/${news.slug}` },
     openGraph: {
       type: "article",
+      url: `/news/${news.slug}`,
       title: news.title,
       description: news.excerpt,
       publishedTime: news.publishedAt?.toISOString(),

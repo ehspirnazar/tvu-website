@@ -136,6 +136,20 @@ test.describe("حالت نمایشی (Demo) — سایت عمومی", () => {
     await page.goto("/fields/ict");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("فناوری اطلاعات");
   });
+
+  test("QA: canonical/OG، لینک پرش و alt تصاویر در حالت نمایشی", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/images\/og-cover\.png$/);
+    const missingAlt = await page.evaluate(
+      () => Array.from(document.querySelectorAll("img")).filter((img) => !img.hasAttribute("alt")).length,
+    );
+    expect(missingAlt).toBe(0);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "رفتن به محتوای اصلی" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#main$/);
+  });
 });
 
 test.describe("حالت نمایشی (Demo) — پنل مدیریت فقط‌خواندنی", () => {
@@ -193,6 +207,15 @@ test.describe("حالت نمایشی (Demo) — پنل مدیریت فقط‌خ�
     await expect(page.getByRole("link", { name: "اخبار عمومی" })).toHaveAttribute("href", "/news");
     await expect(page.getByRole("link", { name: "اطلاعیه‌های عمومی" })).toHaveAttribute("href", "/announcements");
     await expect(page.getByRole("link", { name: "رویدادهای عمومی" })).toHaveAttribute("href", "/events");
+  });
+
+  test("QA پنل نمایشی: main و لینک پرش با کیبورد در دسترس‌اند", async ({ page }) => {
+    await page.goto("/admin/dashboard");
+    await expect(page.locator("main#admin-main")).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "رفتن به محتوای اصلی" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#admin-main$/);
   });
 
   test("همه بخش‌های غیر داشبورد پیام یکنواخت فقط‌خواندنی نشان می‌دهند و فرم ندارند", async ({ page }) => {

@@ -137,6 +137,8 @@ export function AdminShell({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const [last, setLast] = useState(pathname);
   if (last !== pathname) {
@@ -145,9 +147,36 @@ export function AdminShell({
   }
   useEffect(() => {
     if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    drawerCloseRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawer(false);
+        return;
+      }
+      if (e.key !== "Tab" || !drawerRef.current) return;
+      const focusable = drawerRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+      previousFocus?.focus();
+    };
   }, [drawer]);
 
   const themeRow = (
@@ -159,6 +188,12 @@ export function AdminShell({
 
   return (
     <div className="min-h-dvh bg-paper">
+      <a
+        href="#admin-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-brand-fg focus:shadow-lift"
+      >
+        رفتن به محتوای اصلی
+      </a>
       {/* ستون کناری دسکتاپ (جمع‌شونده) */}
       <aside
         aria-label="ستون کناری پنل"
@@ -206,6 +241,7 @@ export function AdminShell({
               onClick={() => setDrawer(true)}
               aria-label="باز کردن منو"
               aria-expanded={drawer}
+              aria-controls="admin-drawer"
               className="inline-flex size-10 items-center justify-center rounded-lg border border-line transition-colors hover:bg-sunken lg:hidden"
             >
               <Menu className="size-5" aria-hidden="true" />
@@ -236,7 +272,7 @@ export function AdminShell({
             </div>
           </div>
         </header>
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+        <main id="admin-main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
           {readOnly && (
             <div
               role="status"
@@ -251,12 +287,19 @@ export function AdminShell({
             </div>
           )}
           {children}
-        </div>
+        </main>
       </div>
 
       {/* کشوی موبایل */}
       {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="منوی پنل">
+        <div
+          id="admin-drawer"
+          ref={drawerRef}
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="منوی پنل"
+        >
           <button type="button" aria-label="بستن منو" className="absolute inset-0 bg-black/50" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col gap-4 overflow-y-auto bg-surface p-5 shadow-2xl">
             <div className="flex items-center justify-between gap-2">
@@ -267,7 +310,7 @@ export function AdminShell({
                   <p className="ltr text-xs text-soft">@{username}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setDrawer(false)} aria-label="بستن" className="inline-flex size-9 items-center justify-center rounded-lg border border-line">
+              <button ref={drawerCloseRef} type="button" onClick={() => setDrawer(false)} aria-label="بستن" className="inline-flex size-9 items-center justify-center rounded-lg border border-line">
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>

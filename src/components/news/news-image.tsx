@@ -7,11 +7,15 @@ export function NewsImage({
   alt = "",
   className,
   priority,
+  width = 1200,
+  height = 675,
 }: {
   src: string | null;
   alt?: string;
   className?: string;
   priority?: boolean;
+  width?: number;
+  height?: number;
 }) {
   if (!src) {
     return (
@@ -40,6 +44,8 @@ export function NewsImage({
     <img
       src={src}
       alt={alt}
+      width={width}
+      height={height}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       className={cn("object-cover", className)}

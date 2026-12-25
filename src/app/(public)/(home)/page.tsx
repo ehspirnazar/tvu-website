@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { FieldsSection } from "@/components/home/fields-section";
 import { Hero } from "@/components/home/hero";
 import { NewsSection } from "@/components/home/news-section";
@@ -8,6 +9,10 @@ import { getPublicSiteSettings } from "@/services/public-settings.service";
 
 // محتوای صفحه از دیتابیس خوانده می‌شود؛ رندر پویا تغییرات مدیر را بلافاصله نشان می‌دهد.
 export const dynamic = "force-dynamic";
+// openGraph و twitter از layout ریشه به ارث می‌رسند؛ فقط canonical صفحه اصلی اضافه می‌شود.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const [items, fields, services, settings] = await Promise.all([

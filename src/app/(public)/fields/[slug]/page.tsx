@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const field = await getPublicFieldBySlug((await params).slug);
   return field
     ? { title: field.title, description: field.summary, alternates: { canonical: `/fields/${field.slug}` } }
-    : { title: "حوزه پیدا نشد" };
+    : { title: "حوزه پیدا نشد", robots: { index: false } };
 }
 
 export default async function FieldPage({ params }: Props) {

@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { CalendarClock, LogIn, ShieldCheck } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { ProfileForm } from "@/components/admin/profile-form";
 import { Alert } from "@/components/ui/form";
 import { requireAdmin } from "@/lib/auth/session";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatJalaliDate } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "پروفایل من" };
 
 export default async function ProfilePage() {
+  if (isDemoMode()) return <DemoUnavailable title="پروفایل من" />;
   const admin = await requireAdmin({ duringPasswordChange: true });
   const info = [
     { icon: ShieldCheck, label: "نقش", value: `${ROLE_LABELS[admin.role]} (${admin.role})` },

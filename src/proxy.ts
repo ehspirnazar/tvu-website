@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isDemoMode } from "@/lib/env";
 
 const SESSION_COOKIES = ["authjs.session-token", "__Secure-authjs.session-token"];
 
@@ -13,6 +14,8 @@ const SESSION_COOKIES = ["authjs.session-token", "__Secure-authjs.session-token"
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname === "/admin/login") return NextResponse.next();
+  // در حالت demo پنل فقط‌خواندنی بدون نشست قابل مشاهده است؛ همه عملیات نوشتنی سمت سرور مسدود می‌شوند.
+  if (isDemoMode()) return NextResponse.next();
 
   const hasSession = SESSION_COOKIES.some((n) => req.cookies.has(n) || req.cookies.has(`${n}.0`));
   if (!hasSession) return NextResponse.redirect(new URL("/admin/login", req.url));

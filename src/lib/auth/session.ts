@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import type { Types } from "mongoose";
 import { connectDB } from "@/lib/db/mongoose";
 import { AdminUser } from "@/models";
+import { isDemoMode } from "@/lib/env";
+import { DEMO_ADMIN } from "@/lib/demo/fixtures";
 import type { Permission, Role } from "./permissions";
 import { auth } from "./index";
 
@@ -25,6 +27,8 @@ export type CurrentAdmin = {
  * (با تغییر رمز عبور، همه نشست‌های قبلی باطل می‌شوند).
  */
 export const getAdmin = cache(async (): Promise<CurrentAdmin | null> => {
+  // در حالت نمایشی پنل فقط‌خواندنی است و هویت ثابت نمایشی بدون اتصال به پایگاه داده برگردانده می‌شود.
+  if (isDemoMode()) return { ...DEMO_ADMIN, permissions: [] };
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;

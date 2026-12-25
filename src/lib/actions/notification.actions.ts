@@ -9,12 +9,15 @@ import {
 } from "@/services/notifications.service";
 import type { ActionResult } from "@/lib/validations/common";
 import { isObjectId } from "@/lib/utils/object-id";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 
 /**
  * شمارش اعلان‌های خوانده‌نشده مدیر فعلی (برای polling سبک نوار بالا).
  * در نبود نشست معتبر خطای عمومی برمی‌گرداند تا زنگ اعلان بی‌صدا خالی بماند.
  */
 export async function getUnreadNotificationCountAction(): Promise<ActionResult<{ count: number }>> {
+  if (isDemoMode()) return { ok: true, data: { count: 0 } };
   try {
     const admin = await assertAdmin();
     const count = await countUnreadNotifications(admin.id);
@@ -29,9 +32,11 @@ export async function getUnreadNotificationCountAction(): Promise<ActionResult<{
 }
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (e instanceof PasswordChangeRequiredError) return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };
     console.error("[notification.action]", e);

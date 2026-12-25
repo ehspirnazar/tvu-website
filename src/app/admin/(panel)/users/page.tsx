@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Pencil, Search, ShieldCheck, UserPlus } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { Alert } from "@/components/ui/form";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { PERMISSION_LABELS, ROLE_LABELS, canManageUsers } from "@/lib/auth/permi
 import { ADMIN_USER_PAGE_SIZE, listAdminUsers } from "@/services/admin-users.service";
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "کاربران و نقش‌ها" };
@@ -17,6 +19,7 @@ export const metadata: Metadata = { title: "کاربران و نقش‌ها" };
 const ROLE_TONE = { SUPER_ADMIN: "amber", ADMIN: "teal", EDITOR: "neutral", AUTHOR: "neutral" } as const;
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (isDemoMode()) return <DemoUnavailable title="کاربران و نقش‌ها" />;
   const admin = await requireAdmin();
   if (!canManageUsers(admin)) {
     return (

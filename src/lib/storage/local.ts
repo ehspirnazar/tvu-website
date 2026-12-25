@@ -4,6 +4,7 @@ import path from "node:path";
 import type { MediaMimeType } from "@/models/enums";
 import { getDefaultStorageRoot, STORAGE_KEY_REGEX } from "./config";
 import { MediaValidationError, sniffImageMime, validateMediaUpload } from "./validate";
+import { assertNotDemoMode } from "../demo/guard";
 
 export class StorageError extends Error {
   code: string;
@@ -63,6 +64,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async save(input: StorageUploadInput): Promise<StoredObject> {
+    assertNotDemoMode();
     const validated = validateMediaUpload(input);
     const storageKey = `images/${randomUUID()}.${validated.extension}`;
     const fullPath = this.resolvePath(storageKey);
@@ -99,6 +101,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async delete(storageKey: string): Promise<boolean> {
+    assertNotDemoMode();
     const fullPath = this.resolvePath(storageKey);
     try {
       await unlink(fullPath);

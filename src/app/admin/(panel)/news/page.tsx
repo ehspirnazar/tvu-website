@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink, FilePlus2, Pencil, Search, Star } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { DeleteNewsButton } from "@/components/admin/delete-news-button";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { ADMIN_PAGE_SIZE, listAdminNews } from "@/services/admin-news.service";
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
 import { NEWS_STATUSES, type NewsStatus } from "@/models/enums";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "مدیریت اخبار" };
 
@@ -22,6 +24,7 @@ const STATUS_META: Record<NewsStatus, { label: string; tone: "success" | "amber"
 };
 
 export default async function AdminNewsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (isDemoMode()) return <DemoUnavailable title="مدیریت اخبار" />;
   await requireAdmin();
   const sp = await searchParams;
   const q = first(sp.q)?.trim().slice(0, 100) || undefined;

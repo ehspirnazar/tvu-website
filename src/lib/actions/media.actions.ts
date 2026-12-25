@@ -27,6 +27,8 @@ import {
 } from "@/lib/storage";
 import { readImageDimensions } from "@/lib/media/image-dimensions";
 import { getMediaUsage } from "@/services/admin-media.service";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 
 const DENY_MEDIA = "شما اجازه مدیریت رسانه را ندارید.";
 const NOT_FOUND_MEDIA = "تصویر پیدا نشد یا قبلاً حذف شده است.";
@@ -46,9 +48,11 @@ type MediaDoc = {
 const MEDIA_FIELDS = "storageKey url originalName mimeType size width height checksum";
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (e instanceof PasswordChangeRequiredError) {
       return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };

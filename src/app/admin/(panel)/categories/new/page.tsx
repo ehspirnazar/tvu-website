@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/ui/misc";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { PermissionDenied } from "@/components/admin/permission-denied";
 import { CategoryForm } from "@/components/admin/category-form";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "حوزه آموزشی جدید" };
 
 export default async function NewCategoryPage() {
+  if (isDemoMode()) return <DemoUnavailable title="حوزه آموزشی جدید" />;
   const admin = await requireAdmin();
   if (!hasPermission(admin, "MANAGE_EDUCATION")) {
     return (

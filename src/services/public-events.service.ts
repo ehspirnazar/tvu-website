@@ -8,6 +8,7 @@ import { publicEventWhere } from "@/lib/content/public-visibility";
 import { normalizePersian } from "@/lib/utils/persian";
 import { escapeRegExp } from "@/lib/utils/regex";
 import { safeDecode } from "@/lib/utils/slug";
+import { demoMatchesQuery, getDemoPublicEvents, type DemoEvent } from "@/lib/demo/fixtures";
 
 export type EventListItem = {
   id: string;
@@ -62,13 +63,36 @@ function toListItem(doc: LeanEvent): EventListItem {
   };
 }
 
+function demoToListItem(doc: DemoEvent): EventListItem {
+  return {
+    id: doc.id,
+    title: doc.title,
+    slug: doc.slug,
+    summary: doc.summary,
+    image: doc.image ?? null,
+    startAt: doc.startAt,
+    endAt: doc.endAt ?? null,
+    location: doc.location ?? null,
+    publishedAt: doc.publishedAt ?? null,
+  };
+}
+
 /** فهرست رویدادهای عمومی منتشرشده به ترتیب تاریخ شروع. */
 export async function listPublicEvents(params: {
   q?: string;
   page: number;
   pageSize: number;
 }): Promise<{ total: number; items: EventListItem[] }> {
-  if (isDemoMode()) return { total: 0, items: [] };
+  if (isDemoMode()) {
+    const q = params.q ? normalizePersian(params.q).trim().slice(0, 100) : "";
+    let items = getDemoPublicEvents();
+    if (q) items = items.filter((e) => demoMatchesQuery(q, [e.title, e.summary, e.contentText, e.location]));
+    const start = (params.page - 1) * params.pageSize;
+    return {
+      total: items.length,
+      items: items.slice(start, start + params.pageSize).map(demoToListItem),
+    };
+  }
   await connectDB();
   const q = params.q ? normalizePersian(params.q).trim().slice(0, 100) : "";
   const filter: Record<string, unknown> = { ...publicEventWhere() };
@@ -90,7 +114,19 @@ export async function listPublicEvents(params: {
 
 /** جزئیات رویداد بر اساس شناسه نشانی؛ فقط رویداد منتشرشده. */
 export async function getPublicEventBySlug(rawSlug: string): Promise<EventDetail | null> {
-  if (isDemoMode()) return null;
+  if (isDemoMode()) {
+    const slug = safeDecode(rawSlug).toLowerCase();
+    const doc = getDemoPublicEvents().find((e) => e.slug === slug);
+    if (!doc) return null;
+    return {
+      ...demoToListItem(doc),
+      content: doc.content,
+      contentText: doc.contentText,
+      contentFormat: doc.contentFormat,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+    };
+  }
   await connectDB();
   const slug = safeDecode(rawSlug).toLowerCase();
   const doc = await Event.findOne({ ...publicEventWhere(), slug }).lean<LeanEvent | null>();

@@ -1,6 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { connectDB } from "../db/mongoose";
+import { assertNotDemoMode } from "../demo/guard";
 import { AuditLog } from "../../models/AuditLog";
 import type { AuditAction } from "../../models/enums";
 import { safeAuditError, sanitizeForAudit } from "./sanitize";
@@ -63,6 +64,7 @@ function toObjectId(value: string | Types.ObjectId, label: string): Types.Object
  * اگر این مرحله شکست بخورد، هیچ تغییر اصلی مجاز نیست.
  */
 export async function beginPendingAudit(input: AuditInput): Promise<PendingAudit> {
+  assertNotDemoMode();
   await connectDB();
   const auditId = new Types.ObjectId();
   let entityId: Types.ObjectId;
@@ -163,6 +165,7 @@ export async function runAuditedWrite<T>(
 
 /** برای رویدادهای بدون تغییر سند (مثل خروج): یک رکورد COMMITTED با auditId یکتا ثبت می‌شود. */
 export async function writeStandaloneAudit(input: AuditInput): Promise<string> {
+  assertNotDemoMode();
   await connectDB();
   const auditId = new Types.ObjectId();
   try {

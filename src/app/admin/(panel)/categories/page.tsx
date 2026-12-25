@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FilePlus2, Pencil } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { PermissionDenied } from "@/components/admin/permission-denied";
 import { ActiveToggle } from "@/components/admin/active-toggle";
 import { DeleteTaxonomyButton } from "@/components/admin/delete-taxonomy-button";
@@ -13,10 +14,12 @@ import { requireAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { listAdminCategories } from "@/services/admin-taxonomy.service";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "دسته‌های آموزشی" };
 
 export default async function CategoriesPage() {
+  if (isDemoMode()) return <DemoUnavailable title="دسته‌های آموزشی" />;
   const admin = await requireAdmin();
   if (!hasPermission(admin, "MANAGE_EDUCATION")) {
     return (

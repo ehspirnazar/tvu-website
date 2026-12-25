@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/form";
 import { Badge, Breadcrumb } from "@/components/ui/misc";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { AnnouncementForm } from "@/components/admin/announcement-form";
 import { DeleteEntryButton } from "@/components/admin/delete-entry-button";
 import { ContentWorkflowPanel } from "@/components/admin/content-workflow-panel";
@@ -12,10 +13,12 @@ import { canEditContent, canPublishContent, canReviewContent } from "@/lib/auth/
 import { getAdminEntryById } from "@/services/admin-content.service";
 import { formatJalaliDate } from "@/lib/utils/persian";
 import { contentToEditorHtml } from "@/lib/content/rich-text";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "ویرایش اطلاعیه" };
 
 export default async function EditAnnouncementPage({ params }: { params: Promise<{ id: string }> }) {
+  if (isDemoMode()) return <DemoUnavailable title="ویرایش اطلاعیه" />;
   const admin = await requireAdmin();
   const { id } = await params;
   const entry = await getAdminEntryById("announcements", id);

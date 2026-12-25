@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { NOTIFICATION_TYPE_LABELS, NOTIFICATION_TYPE_TONE } from "@/components/admin/notification-meta";
 import { MarkAllNotificationsReadButton, MarkNotificationReadButton } from "@/components/admin/notification-actions";
 import { Badge, EmptyState } from "@/components/ui/misc";
@@ -12,6 +13,7 @@ import { NOTIFICATIONS_PAGE_SIZE, listNotifications } from "@/services/notificat
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
 import { cn } from "@/lib/utils/cn";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "اعلان‌ها" };
 
@@ -20,6 +22,7 @@ export default async function NotificationsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (isDemoMode()) return <DemoUnavailable title="اعلان‌ها" />;
   const admin = await requireAdmin();
   const sp = await searchParams;
   const unreadOnly = first(sp.filter) === "unread";

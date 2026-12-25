@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { auth, signIn, signOut, identifierKey, ipKey } from "@/lib/auth";
 import { isLocked } from "@/lib/auth/rate-limit";
@@ -10,10 +11,13 @@ import { writeStandaloneAudit } from "@/lib/audit";
 import { loginSchema } from "@/lib/validations/auth";
 import { type ActionResult, zodFieldErrors } from "@/lib/validations/common";
 import { getClientIp } from "@/lib/utils/ip";
+import { isDemoMode } from "@/lib/env";
+import { demoReadOnlyResult } from "@/lib/demo/guard";
 
 const LOCKED_MESSAGE = "تعداد تلاش‌های ناموفق بیش از حد مجاز بود. حدود ۱۵ دقیقه بعد دوباره تلاش کنید.";
 
 export async function loginAction(input: unknown): Promise<ActionResult<{ mustChangePassword: boolean }>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error) };
   const { identifier, password } = parsed.data;
@@ -44,6 +48,7 @@ export async function loginAction(input: unknown): Promise<ActionResult<{ mustCh
 }
 
 export async function logoutAction(): Promise<void> {
+  if (isDemoMode()) redirect("/admin/login");
   const session = await auth();
   if (session?.user?.id) {
     const ip = getClientIp(await headers());

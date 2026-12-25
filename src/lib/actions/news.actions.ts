@@ -26,6 +26,8 @@ import { getClientIp } from "@/lib/utils/ip";
 import { isObjectId } from "@/lib/utils/object-id";
 import { normalizePersian } from "@/lib/utils/persian";
 import { isDuplicateKeyError } from "@/lib/db/errors";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 import { isReviewDecision, nextStatusForReview } from "@/lib/news/workflow";
 import { prepareStoredContent } from "@/lib/content/rich-text";
 import { notifyNewsReviewed, notifyNewsSubmitted } from "@/services/notifications.service";
@@ -87,9 +89,11 @@ const DENY_PUBLISH = "نویسنده نمی‌تواند خبر را مستقی�
 const ERR_PUBLISH: Record<string, string> = { status: DENY_PUBLISH };
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (e instanceof PasswordChangeRequiredError) return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };
     if (e instanceof MutationNotAppliedError) return { ok: false, message: e.message };

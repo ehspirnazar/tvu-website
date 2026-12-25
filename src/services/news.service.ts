@@ -5,6 +5,13 @@ import { News, NewsCategory } from "@/models";
 import { normalizePersian } from "@/lib/utils/persian";
 import { safeDecode } from "@/lib/utils/slug";
 import { escapeRegExp } from "@/lib/utils/regex";
+import { isDemoMode } from "@/lib/env";
+import {
+  DEMO_NEWS_CATEGORIES,
+  demoMatchesQuery,
+  getDemoPublicNews,
+  type DemoNews,
+} from "@/lib/demo/fixtures";
 
 export type NewsListItem = {
   id: string;
@@ -61,7 +68,30 @@ async function mapList(items: LeanNews[]): Promise<NewsListItem[]> {
 
 const listFields = "title slug excerpt image isFeatured publishedAt categoryId";
 
+function demoCategoryFor(categoryId: string) {
+  return DEMO_NEWS_CATEGORIES.find((c) => c.id === categoryId);
+}
+
+function demoToListItem(n: DemoNews): NewsListItem {
+  const cat = demoCategoryFor(n.categoryId);
+  return {
+    id: n.id,
+    title: n.title,
+    slug: n.slug,
+    excerpt: n.excerpt,
+    image: n.image ?? null,
+    isFeatured: n.isFeatured,
+    publishedAt: n.publishedAt ?? null,
+    category: { name: cat?.name ?? "", slug: cat?.slug ?? "" },
+  };
+}
+
 export async function getFeaturedNews(): Promise<NewsListItem | null> {
+  if (isDemoMode()) {
+    const items = getDemoPublicNews();
+    const featured = items.find((n) => n.isFeatured) ?? items[0];
+    return featured ? demoToListItem(featured) : null;
+  }
   await connectDB();
   let doc = await News.findOne({ ...publicWhere(), isFeatured: true })
     .sort({ publishedAt: -1 })
@@ -77,6 +107,13 @@ export async function getFeaturedNews(): Promise<NewsListItem | null> {
 
 /** جدیدترین خبرها؛ خبر ویژه (اگر باشد) اول می‌آید و بقیه بر اساس تاریخ. */
 export async function getHomeNews(limit = 5): Promise<NewsListItem[]> {
+  if (isDemoMode()) {
+    const items = getDemoPublicNews();
+    const featured = items.find((n) => n.isFeatured) ?? items[0];
+    if (!featured) return [];
+    const rest = items.filter((n) => n.id !== featured.id).slice(0, Math.max(limit - 1, 0));
+    return [featured, ...rest].slice(0, Math.max(limit, 0)).map(demoToListItem);
+  }
   await connectDB();
   const featured = await getFeaturedNews();
   const filter = { ...publicWhere(), ...(featured ? { _id: { $ne: featured.id } } : {}) };
@@ -90,6 +127,21 @@ export async function getHomeNews(limit = 5): Promise<NewsListItem[]> {
 }
 
 export async function listPublishedNews(params: { q?: string; category?: string; page: number; pageSize: number }) {
+  if (isDemoMode()) {
+    const q = params.q ? normalizePersian(params.q).trim().slice(0, 100) : "";
+    let items = getDemoPublicNews();
+    if (params.category) {
+      const category = DEMO_NEWS_CATEGORIES.find((c) => c.slug === params.category);
+      if (!category) return { total: 0, items: [] as NewsListItem[] };
+      items = items.filter((n) => n.categoryId === category.id);
+    }
+    if (q) items = items.filter((n) => demoMatchesQuery(q, [n.title, n.excerpt]));
+    const start = (params.page - 1) * params.pageSize;
+    return {
+      total: items.length,
+      items: items.slice(start, start + params.pageSize).map(demoToListItem),
+    };
+  }
   await connectDB();
   const q = params.q ? normalizePersian(params.q).trim().slice(0, 100) : "";
   const filter: Record<string, unknown> = { ...publicWhere() };
@@ -117,6 +169,16 @@ export async function listPublishedNews(params: { q?: string; category?: string;
 }
 
 export async function listCategoriesWithCounts() {
+  if (isDemoMode()) {
+    const counts = new Map<string, number>();
+    for (const n of getDemoPublicNews()) counts.set(n.categoryId, (counts.get(n.categoryId) ?? 0) + 1);
+    return DEMO_NEWS_CATEGORIES.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      count: counts.get(c.id) ?? 0,
+    }));
+  }
   await connectDB();
   const [cats, counts] = await Promise.all([
     NewsCategory.find().sort({ name: 1 }).select("name slug").lean<LeanCategory[]>(),
@@ -130,6 +192,30 @@ export async function listCategoriesWithCounts() {
 }
 
 export async function getPublishedNewsBySlug(rawSlug: string) {
+  if (isDemoMode()) {
+    const slug = safeDecode(rawSlug).toLowerCase();
+    const doc = getDemoPublicNews().find((n) => n.slug === slug);
+    if (!doc) return null;
+    const category = demoCategoryFor(doc.categoryId);
+    return {
+      id: doc.id,
+      title: doc.title,
+      slug: doc.slug,
+      excerpt: doc.excerpt,
+      content: doc.content,
+      contentText: doc.contentText,
+      contentFormat: doc.contentFormat as string,
+      image: doc.image ?? null,
+      publisher: doc.publisher,
+      status: doc.status as string,
+      isFeatured: doc.isFeatured,
+      categoryId: doc.categoryId,
+      publishedAt: doc.publishedAt ?? null,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+      category: category ? { id: category.id, name: category.name, slug: category.slug } : null,
+    };
+  }
   await connectDB();
   const slug = safeDecode(rawSlug).toLowerCase();
   const doc = await News.findOne({ ...publicWhere(), slug }).lean<Record<string, unknown> | null>();
@@ -156,6 +242,12 @@ export async function getPublishedNewsBySlug(rawSlug: string) {
 }
 
 export async function getRelatedNews(newsId: string, categoryId: string, limit = 3): Promise<NewsListItem[]> {
+  if (isDemoMode()) {
+    const items = getDemoPublicNews().filter((n) => n.id !== newsId);
+    const same = items.filter((n) => n.categoryId === categoryId);
+    const rest = items.filter((n) => n.categoryId !== categoryId);
+    return [...same, ...rest].slice(0, Math.max(limit, 0)).map(demoToListItem);
+  }
   await connectDB();
   const same = await News.find({ ...publicWhere(), _id: { $ne: newsId }, categoryId })
     .sort({ publishedAt: -1 })

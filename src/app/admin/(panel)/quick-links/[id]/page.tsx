@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui/misc";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { PermissionDenied } from "@/components/admin/permission-denied";
 import { QuickLinkForm } from "@/components/admin/quick-link-form";
 import { DeleteTaxonomyButton } from "@/components/admin/delete-taxonomy-button";
@@ -10,10 +11,12 @@ import { requireAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { getAdminQuickLinkById } from "@/services/admin-taxonomy.service";
 import { formatJalaliDate } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "ویرایش لینک سریع" };
 
 export default async function EditQuickLinkPage({ params }: { params: Promise<{ id: string }> }) {
+  if (isDemoMode()) return <DemoUnavailable title="ویرایش لینک سریع" />;
   const admin = await requireAdmin();
   if (!hasPermission(admin, "MANAGE_QUICK_LINKS")) {
     return (

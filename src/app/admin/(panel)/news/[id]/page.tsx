@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/form";
 import { Badge, Breadcrumb } from "@/components/ui/misc";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { NewsForm } from "@/components/admin/news-form";
 import { DeleteNewsButton } from "@/components/admin/delete-news-button";
 import { ContentWorkflowPanel } from "@/components/admin/content-workflow-panel";
@@ -13,6 +14,7 @@ import { formatJalaliDate } from "@/lib/utils/persian";
 import { contentToEditorHtml } from "@/lib/content/rich-text";
 import { NEWS_STATUS_LABELS } from "@/lib/news/workflow";
 import type { NewsStatus } from "@/models/enums";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "ویرایش خبر" };
 
@@ -24,6 +26,7 @@ const STATUS_TONE: Record<NewsStatus, "success" | "amber" | "teal" | "danger"> =
 };
 
 export default async function EditNewsPage({ params }: { params: Promise<{ id: string }> }) {
+  if (isDemoMode()) return <DemoUnavailable title="ویرایش خبر" />;
   const admin = await requireAdmin();
   const { id } = await params;
   const [news, categories] = await Promise.all([getAdminNewsById(id), listCategories()]);

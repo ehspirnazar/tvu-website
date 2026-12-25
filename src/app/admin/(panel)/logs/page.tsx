@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import type { AuditAction } from "@/models/enums";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { ACTION_LABEL, ACTION_TONE, ENTITY_LABEL } from "@/components/admin/audit";
 import { LogDetails } from "@/components/admin/log-details";
 import { Badge, EmptyState } from "@/components/ui/misc";
@@ -12,12 +13,14 @@ import { requireAdmin } from "@/lib/auth/session";
 import { LOG_PAGE_SIZE, listAuditLogs } from "@/services/logs.service";
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "گزارش فعالیت‌ها" };
 
 const ACTIONS: AuditAction[] = ["CREATE", "UPDATE", "DELETE", "LOGIN", "LOGOUT", "MEDIA_UPLOAD", "MEDIA_DELETE", "SETTINGS_UPDATE"];
 
 export default async function LogsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (isDemoMode()) return <DemoUnavailable title="گزارش فعالیت‌ها" />;
   await requireAdmin();
   const sp = await searchParams;
   const rawAction = first(sp.action);

@@ -5,6 +5,8 @@ import { AdminUser, AuditLog, News, NewsCategory, type NewsStatus } from "@/mode
 import { isObjectId } from "@/lib/utils/object-id";
 import { normalizePersian } from "@/lib/utils/persian";
 import { escapeRegExp } from "@/lib/utils/regex";
+import { isDemoMode } from "@/lib/env";
+import { DEMO_AUDIT_LOGS, DEMO_NEWS } from "@/lib/demo/fixtures";
 
 export const ADMIN_PAGE_SIZE = 10;
 
@@ -123,6 +125,24 @@ export async function listCategories() {
 }
 
 export async function getDashboardStats() {
+  if (isDemoMode()) {
+    const active = DEMO_NEWS.filter((n) => !n.deletedAt);
+    return {
+      total: active.length,
+      published: active.filter((n) => n.status === "PUBLISHED").length,
+      drafts: active.filter((n) => n.status === "DRAFT").length,
+      featured: active.filter((n) => n.status === "PUBLISHED" && n.isFeatured).length,
+      recentActivityCount: DEMO_AUDIT_LOGS.length,
+      recentLogs: DEMO_AUDIT_LOGS.slice(0, 6).map((l) => ({
+        id: l.id,
+        action: l.action,
+        entityType: l.entityType,
+        description: l.description,
+        createdAt: l.createdAt,
+        actor: { username: l.actor.username },
+      })),
+    };
+  }
   await connectDB();
   const base = { deletedAt: null };
   const since = new Date(Date.now() - 7 * 24 * 3600_000);

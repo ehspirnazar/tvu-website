@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ImageIcon, Search } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { PermissionDenied } from "@/components/admin/permission-denied";
 import { MediaUpload } from "@/components/admin/media-upload";
 import { MediaCard } from "@/components/admin/media-card";
@@ -14,6 +15,7 @@ import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { toFa } from "@/lib/utils/persian";
 import { MEDIA_MIME_LABELS } from "@/lib/utils/media";
 import { MEDIA_MIME_TYPES } from "@/models/enums";
+import { isDemoMode } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "کتابخانه رسانه" };
@@ -23,6 +25,7 @@ export default async function MediaPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (isDemoMode()) return <DemoUnavailable title="کتابخانه رسانه" />;
   const admin = await requireAdmin();
   if (!hasPermission(admin, "MANAGE_MEDIA")) {
     return (

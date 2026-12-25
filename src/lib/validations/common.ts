@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data?: T; message?: string }
-  | { ok: false; message?: string; fieldErrors?: Record<string, string> };
+  | { ok: false; message?: string; code?: string; fieldErrors?: Record<string, string> };
 
 export function zodFieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

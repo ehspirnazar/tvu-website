@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/form";
 import { Breadcrumb } from "@/components/ui/misc";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { UserForm, type UserFormValues } from "@/components/admin/user-form";
 import { requireAdmin } from "@/lib/auth/session";
 import { canManageUsers } from "@/lib/auth/permissions";
@@ -10,11 +11,13 @@ import { MANAGEABLE_ROLES } from "@/lib/validations/user";
 import { getAdminUser } from "@/services/admin-users.service";
 import { isObjectId } from "@/lib/utils/object-id";
 import { formatJalaliDate } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "ویرایش کاربر" };
 
 export default async function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
+  if (isDemoMode()) return <DemoUnavailable title="ویرایش کاربر" />;
   const admin = await requireAdmin();
   if (!canManageUsers(admin)) {
     return (

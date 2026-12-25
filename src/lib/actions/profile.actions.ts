@@ -14,8 +14,11 @@ import { isDuplicateKeyError } from "@/lib/db/errors";
 import { profileSchema } from "@/lib/validations/profile";
 import { type ActionResult, zodFieldErrors } from "@/lib/validations/common";
 import { getClientIp } from "@/lib/utils/ip";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 
 export async function updateProfileAction(input: unknown): Promise<ActionResult> {
+  if (isDemoMode()) return demoReadOnlyResult();
   let passwordChanged = false;
   try {
     // تغییر رمز دقیقاً همان کاری است که برای رفع الزام لازم است؛ پس این اکشن مجاز است.
@@ -90,6 +93,7 @@ export async function updateProfileAction(input: unknown): Promise<ActionResult>
     });
     revalidatePath("/admin", "layout");
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (isDuplicateKeyError(e)) return { ok: false, message: "نام کاربری یا ایمیل تکراری است." };
     console.error("[updateProfileAction]", e);

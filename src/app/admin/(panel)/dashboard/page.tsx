@@ -8,11 +8,13 @@ import { ButtonLink } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth/session";
 import { getDashboardStats } from "@/services/admin-news.service";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "داشبورد" };
 
 export default async function DashboardPage() {
   const admin = await requireAdmin();
+  const demo = isDemoMode();
   const s = await getDashboardStats();
   const cards = [
     { label: "کل اخبار", value: s.total, icon: FileText, href: "/admin/news" },
@@ -24,8 +26,19 @@ export default async function DashboardPage() {
     <>
       <PageTitle
         title={`سلام، ${admin.username}`}
-        description="خلاصه‌ای از وضعیت محتوای سایت و آخرین تغییرات."
-        actions={<ButtonLink href="/admin/news/new"><FilePlus2 className="size-5" aria-hidden="true" />خبر جدید</ButtonLink>}
+        description={
+          demo
+            ? "نمای نمایشی از وضعیت محتوای نمونه؛ داده‌ها ثابت و فقط‌خواندنی هستند."
+            : "خلاصه‌ای از وضعیت محتوای سایت و آخرین تغییرات."
+        }
+        actions={
+          demo ? undefined : (
+            <ButtonLink href="/admin/news/new">
+              <FilePlus2 className="size-5" aria-hidden="true" />
+              خبر جدید
+            </ButtonLink>
+          )
+        }
       />
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -66,9 +79,18 @@ export default async function DashboardPage() {
         <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5" aria-labelledby="shortcuts">
           <h2 id="shortcuts" className="font-extrabold">میانبرها</h2>
           <ul className="space-y-2 text-sm font-bold">
-            <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/admin/news/new"><FilePlus2 className="size-4 text-teal" aria-hidden="true" />ایجاد خبر جدید</Link></li>
+            {!demo && (
+              <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/admin/news/new"><FilePlus2 className="size-4 text-teal" aria-hidden="true" />ایجاد خبر جدید</Link></li>
+            )}
             <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/admin/news?status=DRAFT"><FileEdit className="size-4 text-teal" aria-hidden="true" />پیش‌نویس‌ها ({toFa(s.drafts)})</Link></li>
             <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/admin/logs"><History className="size-4 text-teal" aria-hidden="true" />گزارش فعالیت‌ها</Link></li>
+            {demo && (
+              <>
+                <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/news"><FileText className="size-4 text-teal" aria-hidden="true" />اخبار عمومی</Link></li>
+                <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/announcements"><FileText className="size-4 text-teal" aria-hidden="true" />اطلاعیه‌های عمومی</Link></li>
+                <li><Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/events"><FileText className="size-4 text-teal" aria-hidden="true" />رویدادهای عمومی</Link></li>
+              </>
+            )}
             <li><a className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-sunken" href="/" target="_blank" rel="noopener noreferrer"><Globe2 className="size-4 text-teal" aria-hidden="true" />مشاهده وب‌سایت</a></li>
           </ul>
           <p className="border-t border-line pt-3 text-xs text-soft">خبر ویژه‌ی منتشرشده: {toFa(s.featured)} مورد</p>

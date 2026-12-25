@@ -20,6 +20,8 @@ import { isObjectId } from "@/lib/utils/object-id";
 import { normalizePersian } from "@/lib/utils/persian";
 import { isDuplicateKeyError } from "@/lib/db/errors";
 import type { EducationIcon, QuickLinkIcon } from "@/models/enums";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 
 const DENY_CATEGORY = "شما اجازه مدیریت حوزه‌های آموزشی را ندارید.";
 const DENY_QUICK_LINK = "شما اجازه مدیریت لینک‌های سریع را ندارید.";
@@ -56,9 +58,11 @@ const CATEGORY_FIELDS = "title slug summary description skills icon image order 
 const QUICK_LINK_FIELDS = "title description href host icon order isActive openInNewTab";
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (e instanceof PasswordChangeRequiredError) return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };
     if (e instanceof MutationNotAppliedError) return { ok: false, message: e.message };

@@ -7,6 +7,7 @@ import { AdminUser } from "@/models";
 import { runAuditedWrite } from "@/lib/audit";
 import { loginSchema } from "@/lib/validations/auth";
 import { getClientIp } from "@/lib/utils/ip";
+import { isDemoMode } from "@/lib/env";
 import { authConfig } from "./config";
 import { burnVerify, verifyPassword } from "./password";
 import { clearAttempts, isLocked, recordFailure } from "./rate-limit";
@@ -41,6 +42,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       credentials: { identifier: {}, password: {} },
       async authorize(credentials, request) {
+        // در حالت demo ورود مدیر غیرفعال است و هیچ اتصال/خواندنی از پایگاه داده انجام نمی‌شود.
+        if (isDemoMode()) return null;
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
         const { identifier, password } = parsed.data;

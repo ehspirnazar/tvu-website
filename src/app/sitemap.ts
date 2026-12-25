@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db/mongoose";
 import { Announcement, Event, News } from "@/models";
 import { getPublicFields } from "@/services/public-content.service";
 import { publicAnnouncementWhere, publicEventWhere } from "@/lib/content/public-visibility";
+import { getDemoPublicAnnouncements, getDemoPublicEvents, getDemoPublicNews } from "@/lib/demo/fixtures";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/events`, changeFrequency: "weekly", priority: 0.7 },
     ...fields.map((f) => ({ url: `${base}/fields/${encodeURIComponent(f.slug)}`, priority: 0.5 })),
   ];
-  // در حالت demo هیچ اتصال دیتابیسی برقرار نمی‌شود؛ نقشه سایت فقط مسیرهای ثابت را دارد.
-  if (isDemoMode()) return staticEntries;
+  // در حالت demo هیچ اتصال دیتابیسی برقرار نمی‌شود؛ نقشه سایت از محتوای نمونه ثابت ساخته می‌شود.
+  if (isDemoMode()) {
+    return [
+      ...staticEntries,
+      ...getDemoPublicNews().map((n) => ({
+        url: `${base}/news/${encodeURIComponent(n.slug)}`,
+        lastModified: n.updatedAt,
+        priority: 0.7,
+      })),
+      ...getDemoPublicAnnouncements().map((a) => ({
+        url: `${base}/announcements/${encodeURIComponent(a.slug)}`,
+        lastModified: a.updatedAt,
+        priority: 0.65,
+      })),
+      ...getDemoPublicEvents().map((e) => ({
+        url: `${base}/events/${encodeURIComponent(e.slug)}`,
+        lastModified: e.updatedAt,
+        priority: 0.6,
+      })),
+    ];
+  }
   await connectDB();
   const [news, announcements, events] = await Promise.all([
     News.find({ status: "PUBLISHED", deletedAt: null, publishedAt: { $lte: new Date() } })

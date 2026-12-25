@@ -26,6 +26,8 @@ import { isReviewDecision, nextStatusForReview } from "@/lib/news/workflow";
 import { CONTENT_KIND_META, isContentKind, type ContentKind } from "@/lib/content/kinds";
 import { prepareStoredContent } from "@/lib/content/rich-text";
 import { notifyContentReviewed, notifyContentSubmitted } from "@/services/notifications.service";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 
 type EntryDoc = {
   _id: Types.ObjectId;
@@ -234,9 +236,11 @@ function snapshotOfInput(kind: ContentKind, e: NormalizedEntry, publishedAt: Dat
 const ERR_SLUG: Record<string, string> = { slug: "این شناسه قبلاً استفاده شده است." };
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (e instanceof PasswordChangeRequiredError) return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };
     if (e instanceof MutationNotAppliedError) return { ok: false, message: e.message };

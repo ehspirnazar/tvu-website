@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FilePlus2, Pencil, Search } from "lucide-react";
 import { PageTitle } from "@/components/admin/page-title";
+import { DemoUnavailable } from "@/components/admin/demo-unavailable";
 import { DeleteEntryButton } from "@/components/admin/delete-entry-button";
 import { CONTENT_STATUS_META } from "@/components/admin/content-status";
 import { Badge, EmptyState } from "@/components/ui/misc";
@@ -12,6 +13,7 @@ import { ADMIN_ENTRY_PAGE_SIZE, listAdminEntries } from "@/services/admin-conten
 import { first, pageCount, parsePage } from "@/lib/utils/pagination";
 import { formatJalaliDate, toFa } from "@/lib/utils/persian";
 import { NEWS_STATUSES, type NewsStatus } from "@/models/enums";
+import { isDemoMode } from "@/lib/env";
 
 export const metadata: Metadata = { title: "رویدادها" };
 
@@ -20,6 +22,7 @@ export default async function AdminEventsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (isDemoMode()) return <DemoUnavailable title="رویدادها" />;
   await requireAdmin();
   const sp = await searchParams;
   const q = first(sp.q)?.trim().slice(0, 100) || undefined;

@@ -17,6 +17,8 @@ import {
 import { getClientIp } from "@/lib/utils/ip";
 import { normalizePersian } from "@/lib/utils/persian";
 import type { SitePalette } from "@/lib/content/appearance";
+import { isDemoMode } from "@/lib/env";
+import { DemoReadOnlyError, demoReadOnlyResult } from "@/lib/demo/guard";
 
 const DENY_APPEARANCE = "شما اجازه مدیریت نمای سایت را ندارید.";
 const INVALID_MEDIA = "تصویر انتخاب‌شده پیدا نشد یا قبلاً حذف شده است.";
@@ -35,9 +37,11 @@ type SettingsDoc = {
 const SETTINGS_FIELDS = "siteName primaryPalette logoMediaId heroImageMediaId defaultNewsImageMediaId sectionImages";
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  if (isDemoMode()) return demoReadOnlyResult();
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof DemoReadOnlyError) return demoReadOnlyResult();
     if (e instanceof UnauthorizedError) return { ok: false, message: "نشست شما منقضی شده است. دوباره وارد شوید." };
     if (e instanceof PasswordChangeRequiredError) {
       return { ok: false, message: "ابتدا باید رمز عبور را تغییر دهید؛ به صفحه «پروفایل من» بروید." };

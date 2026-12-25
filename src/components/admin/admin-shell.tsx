@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu, UserCog, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Eye, ExternalLink, Menu, UserCog, X } from "lucide-react";
 import { LogoMark } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NotificationBell } from "./notification-bell";
@@ -124,7 +124,17 @@ function ProfileMenu({ username }: { username: string }) {
  * پوسته پنل مدیریت: ستون کناری جمع‌شونده (دسکتاپ) + نوار بالا با مسیر‌نما،
  * ورودی اعلان‌ها، تم و منوی حساب + کشوی موبایل.
  */
-export function AdminShell({ username, footer, children }: { username: string; footer: React.ReactNode; children: React.ReactNode }) {
+export function AdminShell({
+  username,
+  footer,
+  readOnly = false,
+  children,
+}: {
+  username: string;
+  footer: React.ReactNode;
+  readOnly?: boolean;
+  children: React.ReactNode;
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const pathname = usePathname();
@@ -210,13 +220,38 @@ export function AdminShell({ username, footer, children }: { username: string; f
               </ol>
             </nav>
             <div className="ms-auto flex items-center gap-2">
-              <NotificationBell />
+              {readOnly ? (
+                <span className="inline-flex h-10 items-center gap-2 rounded-lg border border-amber/40 bg-amber/15 px-3 text-sm font-bold text-amber-ink">
+                  <Eye className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">فقط‌خواندنی (Demo)</span>
+                  <span className="sm:hidden">Demo</span>
+                </span>
+              ) : (
+                <>
+                  <NotificationBell />
+                  <ProfileMenu username={username} />
+                </>
+              )}
               <ThemeToggle />
-              <ProfileMenu username={username} />
             </div>
           </div>
         </header>
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">{children}</div>
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+          {readOnly && (
+            <div
+              role="status"
+              data-testid="demo-readonly-banner"
+              className="mb-6 flex flex-wrap items-start gap-3 rounded-xl border border-amber/40 bg-amber/15 px-4 py-3 text-sm font-medium leading-7 text-amber-ink"
+            >
+              <Eye className="mt-1 size-4 shrink-0" aria-hidden="true" />
+              <p className="min-w-0 flex-1">
+                <strong className="font-extrabold">حالت نمایشی (Demo):</strong> داده‌ها نمونه و فقط‌خواندنی هستند؛
+                امکان ایجاد، ویرایش، حذف یا تغییر تنظیمات وجود ندارد و هیچ اتصالی به پایگاه داده برقرار نمی‌شود.
+              </p>
+            </div>
+          )}
+          {children}
+        </div>
       </div>
 
       {/* کشوی موبایل */}

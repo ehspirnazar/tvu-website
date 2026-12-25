@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Alert } from "@/components/ui/form";
+import { Badge, Breadcrumb } from "@/components/ui/misc";
+import { PageTitle } from "@/components/admin/page-title";
+import { EventForm } from "@/components/admin/event-form";
+import { DeleteEntryButton } from "@/components/admin/delete-entry-button";
+import { ContentWorkflowPanel } from "@/components/admin/content-workflow-panel";
+import { CONTENT_STATUS_META } from "@/components/admin/content-status";
+import { requireAdmin } from "@/lib/auth/session";
+import { canEditContent, canPublishContent, canReviewContent } from "@/lib/auth/permissions";
+import { getAdminEntryById } from "@/services/admin-content.service";
+import { formatJalaliDate } from "@/lib/utils/persian";
+
+export const metadata: Metadata = { title: "ویرایش رویداد" };
+
+export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
+  const admin = await requireAdmin();
+  const { id } = await params;
+  const entry = await getAdminEntryById("events", id);
+  if (!entry) notFound();
+
+  const isOwner = entry.authorId === admin.id;
+  const editable = canEditContent(admin, "EVENTS", { authorId: entry.authorId });
+  const canSubmit = (isOwner || admin.role === "SUPER_ADMIN") && (entry.status === "DRAFT" || entry.status === "REJECTED");
+  const canReview = canReviewContent(admin, "EVENTS") && entry.status === "PENDING_REVIEW";
+  const canPublish = canPublishContent(admin, "EVENTS");
+
+  const notice =
+    entry.status === "PENDING_REVIEW"
+      ? "این رویداد در صف بررسی است؛ با ذخیره تغییرات به «پیش‌نویس» برمی‌گردد و باید دوباره برای بررسی ارسال شود."
+      : entry.status === "REJECTED"
+        ? "این رویداد رد شده است؛ با ذخیره تغییرات به «پیش‌نویس» برمی‌گردد و می‌توانید آن را اصلاح و دوباره ارسال کنید."
+        : undefined;
+
+  return (
+    <>
+      <Breadcrumb
+        items={[
+          { label: "داشبورد", href: "/admin/dashboard" },
+          { label: "رویدادها", href: "/admin/events" },
+          { label: "ویرایش" },
+        ]}
+      />
+      <div className="mt-4" />
+      <PageTitle
+        title="ویرایش رویداد"
+        description={`ایجاد: ${formatJalaliDate(entry.createdAt, true)} توسط ${entry.createdBy.username} — آخرین ویرایش: ${formatJalaliDate(entry.updatedAt, true)} توسط ${entry.updatedBy.username}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={CONTENT_STATUS_META[entry.status].tone}>{CONTENT_STATUS_META[entry.status].label}</Badge>
+            {editable && <DeleteEntryButton kind="events" id={entry.id} title={entry.title} redirectTo="/admin/events" />}
+          </div>
+        }
+      />
+      <ContentWorkflowPanel
+        section="EVENTS"
+        id={entry.id}
+        status={entry.status}
+        reviewNote={entry.reviewNote}
+        canSubmit={canSubmit}
+        canReview={canReview}
+      />
+      {editable ? (
+        <EventForm
+          mode="edit"
+          id={entry.id}
+          canPublish={canPublish}
+          notice={notice}
+          defaultValues={{
+            title: entry.title,
+            slug: entry.slug,
+            summary: entry.summary,
+            content: entry.content,
+            image: entry.image ?? "",
+            startAt: entry.startAt ? entry.startAt.toISOString() : "",
+            endAt: entry.endAt ? entry.endAt.toISOString() : "",
+            location: entry.location ?? "",
+            status: entry.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
+          }}
+        />
+      ) : (
+        <Alert tone="danger">شما اجازه ویرایش متن این رویداد را ندارید. فقط می‌توانید آن را بررسی کنید.</Alert>
+      )}
+    </>
+  );
+}

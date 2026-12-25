@@ -21,6 +21,7 @@ const notificationSchema = new Schema<Notification>(
   {
     recipientId: { type: Schema.Types.ObjectId, ref: "AdminUser", required: true },
     actorId: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null },
+    // enum در مدل از ثابت NOTIFICATION_TYPES می‌آید؛ افزودن نوع جدید نیازمند هم‌گام‌سازی برچسب‌های UI است.
     type: { type: String, enum: NOTIFICATION_TYPES, required: true },
     title: { type: String, required: true, trim: true, maxlength: 160 },
     message: { type: String, required: true, trim: true, maxlength: 1000 },

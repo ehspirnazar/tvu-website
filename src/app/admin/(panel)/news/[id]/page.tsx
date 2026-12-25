@@ -5,7 +5,7 @@ import { Badge, Breadcrumb } from "@/components/ui/misc";
 import { PageTitle } from "@/components/admin/page-title";
 import { NewsForm } from "@/components/admin/news-form";
 import { DeleteNewsButton } from "@/components/admin/delete-news-button";
-import { NewsWorkflowPanel } from "@/components/admin/news-workflow-panel";
+import { ContentWorkflowPanel } from "@/components/admin/content-workflow-panel";
 import { requireAdmin } from "@/lib/auth/session";
 import { canEditContent, canPublishContent, canReviewContent } from "@/lib/auth/permissions";
 import { getAdminNewsById, listCategories } from "@/services/admin-news.service";
@@ -56,7 +56,8 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
           </div>
         }
       />
-      <NewsWorkflowPanel
+      <ContentWorkflowPanel
+        section="NEWS"
         id={news.id}
         status={news.status}
         reviewNote={news.reviewNote}

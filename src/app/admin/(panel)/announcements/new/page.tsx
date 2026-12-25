@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { Breadcrumb } from "@/components/ui/misc";
+import { PageTitle } from "@/components/admin/page-title";
+import { AnnouncementForm } from "@/components/admin/announcement-form";
+import { requireAdmin } from "@/lib/auth/session";
+import { canPublishContent } from "@/lib/auth/permissions";
+
+export const metadata: Metadata = { title: "اطلاعیه جدید" };
+
+export default async function NewAnnouncementPage() {
+  const admin = await requireAdmin();
+  return (
+    <>
+      <Breadcrumb
+        items={[
+          { label: "داشبورد", href: "/admin/dashboard" },
+          { label: "اطلاعیه‌ها", href: "/admin/announcements" },
+          { label: "اطلاعیه جدید" },
+        ]}
+      />
+      <div className="mt-4" />
+      <PageTitle title="ایجاد اطلاعیه جدید" />
+      <AnnouncementForm
+        mode="create"
+        canPublish={canPublishContent(admin, "ANNOUNCEMENTS")}
+        defaultValues={{
+          title: "",
+          slug: "",
+          summary: "",
+          content: "",
+          image: "",
+          priority: "normal",
+          isPinned: false,
+          expiresAt: "",
+          status: "DRAFT",
+        }}
+      />
+    </>
+  );
+}

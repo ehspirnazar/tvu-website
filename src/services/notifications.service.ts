@@ -42,8 +42,47 @@ type ReviewerLean = {
   permissions?: PermissionActor["permissions"];
 };
 
-/** شناسه کاربران فعالی که اجازه بررسی خبر دارند (به‌جز خود اقدام‌کننده). */
-async function newsReviewerIds(excludeId: string): Promise<Types.ObjectId[]> {
+type NotifySection = "NEWS" | "ANNOUNCEMENTS" | "EVENTS";
+
+const SECTION_NOTIFY_META: Record<
+  NotifySection,
+  {
+    label: string;
+    entityType: string;
+    basePath: string;
+    submitted: NotificationType;
+    published: NotificationType;
+    rejected: NotificationType;
+  }
+> = {
+  NEWS: {
+    label: "خبر",
+    entityType: "News",
+    basePath: "/admin/news",
+    submitted: "NEWS_SUBMITTED",
+    published: "NEWS_PUBLISHED",
+    rejected: "NEWS_REJECTED",
+  },
+  ANNOUNCEMENTS: {
+    label: "اطلاعیه",
+    entityType: "Announcement",
+    basePath: "/admin/announcements",
+    submitted: "ANNOUNCEMENT_SUBMITTED",
+    published: "ANNOUNCEMENT_PUBLISHED",
+    rejected: "ANNOUNCEMENT_REJECTED",
+  },
+  EVENTS: {
+    label: "رویداد",
+    entityType: "Event",
+    basePath: "/admin/events",
+    submitted: "EVENT_SUBMITTED",
+    published: "EVENT_PUBLISHED",
+    rejected: "EVENT_REJECTED",
+  },
+};
+
+/** شناسه کاربران فعالی که اجازه بررسی محتوای این بخش را دارند (به‌جز خود اقدام‌کننده). */
+async function reviewerIdsFor(section: NotifySection, excludeId: string): Promise<Types.ObjectId[]> {
   await connectDB();
   const users = await AdminUser.find({ isActive: true })
     .select("_id role permissions")
@@ -52,64 +91,68 @@ async function newsReviewerIds(excludeId: string): Promise<Types.ObjectId[]> {
     .filter(
       (u) =>
         u._id.toString() !== excludeId &&
-        canReviewContent({ id: u._id.toString(), role: u.role, permissions: u.permissions ?? [] }, "NEWS"),
+        canReviewContent({ id: u._id.toString(), role: u.role, permissions: u.permissions ?? [] }, section),
     )
     .map((u) => u._id);
 }
 
-/** اعلان ارسال خبر برای بررسی به همه بررسی‌کنندگان فعال (ویرایشگر/مدیر ارشد/مدیر دارای مجوز خبر). */
-export async function notifyNewsSubmitted(params: {
+/** اعلان ارسال محتوا برای بررسی به همه بررسی‌کنندگان فعال بخش (ویرایشگر/مدیر ارشد/مدیر دارای مجوز بخش). */
+export async function notifyContentSubmitted(params: {
+  section: NotifySection;
   actorId: string;
   actorUsername: string;
-  newsId: string;
+  id: string;
   title: string;
 }): Promise<void> {
-  if (!isObjectId(params.actorId) || !isObjectId(params.newsId)) return;
-  const recipients = await newsReviewerIds(params.actorId);
+  if (!isObjectId(params.actorId) || !isObjectId(params.id)) return;
+  const meta = SECTION_NOTIFY_META[params.section];
+  const recipients = await reviewerIdsFor(params.section, params.actorId);
   if (recipients.length === 0) return;
-  const entityId = new Types.ObjectId(params.newsId);
+  const entityId = new Types.ObjectId(params.id);
   await insertNotifications(
     recipients.map((recipientId) => ({
       recipientId,
       actorId: new Types.ObjectId(params.actorId),
-      type: "NEWS_SUBMITTED" as const,
-      title: "خبر در انتظار بررسی",
-      message: `${params.actorUsername} خبر «${params.title}» را برای بررسی ارسال کرد.`,
-      link: `/admin/news/${params.newsId}`,
-      entityType: "News",
+      type: meta.submitted,
+      title: `${meta.label} در انتظار بررسی`,
+      message: `${params.actorUsername} ${meta.label} «${params.title}» را برای بررسی ارسال کرد.`,
+      link: `${meta.basePath}/${params.id}`,
+      entityType: meta.entityType,
       entityId,
     })),
   );
 }
 
-/** اعلان نتیجه بررسی (انتشار/رد/درخواست اصلاح) به نویسنده خبر؛ اگر بررسی‌کننده خود نویسنده باشد اعلانی ساخته نمی‌شود. */
-export async function notifyNewsReviewed(params: {
+/** اعلان نتیجه بررسی (انتشار/رد/درخواست اصلاح) به نویسنده محتوا؛ اگر بررسی‌کننده خود نویسنده باشد اعلانی ساخته نمی‌شود. */
+export async function notifyContentReviewed(params: {
+  section: NotifySection;
   actorId: string;
   actorUsername: string;
-  newsId: string;
+  id: string;
   title: string;
   authorId: string;
   decision: "APPROVE" | "REJECT" | "REQUEST_CHANGES";
   note?: string;
 }): Promise<void> {
   if (params.authorId === params.actorId) return;
-  if (!isObjectId(params.actorId) || !isObjectId(params.newsId) || !isObjectId(params.authorId)) return;
+  if (!isObjectId(params.actorId) || !isObjectId(params.id) || !isObjectId(params.authorId)) return;
+  const meta = SECTION_NOTIFY_META[params.section];
 
   let type: NotificationType;
   let title: string;
   let message: string;
   if (params.decision === "APPROVE") {
-    type = "NEWS_PUBLISHED";
-    title = "خبر شما منتشر شد";
-    message = `خبر «${params.title}» توسط ${params.actorUsername} تأیید و منتشر شد.`;
+    type = meta.published;
+    title = `${meta.label} شما منتشر شد`;
+    message = `${meta.label} «${params.title}» توسط ${params.actorUsername} تأیید و منتشر شد.`;
   } else if (params.decision === "REJECT") {
-    type = "NEWS_REJECTED";
-    title = "خبر شما رد شد";
-    message = `خبر «${params.title}» توسط ${params.actorUsername} رد شد.${params.note ? ` دلیل: ${params.note}` : ""}`;
+    type = meta.rejected;
+    title = `${meta.label} شما رد شد`;
+    message = `${meta.label} «${params.title}» توسط ${params.actorUsername} رد شد.${params.note ? ` دلیل: ${params.note}` : ""}`;
   } else {
     type = "CHANGES_REQUESTED";
-    title = "درخواست اصلاح خبر";
-    message = `${params.actorUsername} برای خبر «${params.title}» اصلاحاتی درخواست کرد.${params.note ? ` یادداشت: ${params.note}` : ""}`;
+    title = `درخواست اصلاح ${meta.label}`;
+    message = `${params.actorUsername} برای ${meta.label} «${params.title}» اصلاحاتی درخواست کرد.${params.note ? ` یادداشت: ${params.note}` : ""}`;
   }
 
   await insertNotifications([
@@ -119,11 +162,49 @@ export async function notifyNewsReviewed(params: {
       type,
       title,
       message,
-      link: `/admin/news/${params.newsId}`,
-      entityType: "News",
-      entityId: new Types.ObjectId(params.newsId),
+      link: `${meta.basePath}/${params.id}`,
+      entityType: meta.entityType,
+      entityId: new Types.ObjectId(params.id),
     },
   ]);
+}
+
+/** اعلان ارسال خبر برای بررسی (پوشش سازگاری برای اکشن‌های خبر). */
+export async function notifyNewsSubmitted(params: {
+  actorId: string;
+  actorUsername: string;
+  newsId: string;
+  title: string;
+}): Promise<void> {
+  await notifyContentSubmitted({
+    section: "NEWS",
+    actorId: params.actorId,
+    actorUsername: params.actorUsername,
+    id: params.newsId,
+    title: params.title,
+  });
+}
+
+/** اعلان نتیجه بررسی خبر به نویسنده (پوشش سازگاری برای اکشن‌های خبر). */
+export async function notifyNewsReviewed(params: {
+  actorId: string;
+  actorUsername: string;
+  newsId: string;
+  title: string;
+  authorId: string;
+  decision: "APPROVE" | "REJECT" | "REQUEST_CHANGES";
+  note?: string;
+}): Promise<void> {
+  await notifyContentReviewed({
+    section: "NEWS",
+    actorId: params.actorId,
+    actorUsername: params.actorUsername,
+    id: params.newsId,
+    title: params.title,
+    authorId: params.authorId,
+    decision: params.decision,
+    note: params.note,
+  });
 }
 
 export type NotificationItem = {

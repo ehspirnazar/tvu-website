@@ -315,6 +315,135 @@ test.describe("گردش کاری خبر", () => {
   });
 });
 
+test.describe("اطلاعیه‌ها و رویدادها", () => {
+  test("گردش کاری اطلاعیه: نویسنده ایجاد و ارسال می‌کند، ویرایشگر تأیید و منتشر می‌کند", async ({ page, browser }) => {
+    const stamp = Date.now();
+    const title = `اطلاعیه گردش کاری ${stamp}`;
+    const summary = "این خلاصه آزمایشی برای بررسی گردش کاری اطلاعیه در پنل مدیریت است.";
+    const content = "این متن کامل آزمایشی برای گردش کاری اطلاعیه است و طول کافی برای اعتبارسنجی دارد.";
+
+    // ۱) نویسنده اطلاعیه را با اولویت فوری، سنجاق و انقضا می‌سازد و برای بررسی ارسال می‌کند
+    await login(page, "e2e-author", "Author-Test-Pass-1");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/admin/announcements/new");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("#status option[value=PUBLISHED]")).toHaveCount(0);
+    await page.locator("#title").fill(title);
+    await page.locator("#summary").fill(summary);
+    await page.locator("#content").fill(content);
+    await page.locator("#priority").selectOption("urgent");
+    await page.locator("#isPinned").check();
+    await page.locator("#expiresAt").fill("2027-01-15T12:30");
+    await page.getByRole("button", { name: "ایجاد اطلاعیه" }).click();
+    await expect(page).toHaveURL(/\/admin\/announcements$/);
+    const row = page.locator("tbody tr").filter({ hasText: title });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("فوری");
+    await expect(row).toContainText("سنجاق‌شده");
+    await page.getByRole("link", { name: title }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByTestId("content-status")).toHaveText("پیش‌نویس");
+    await expect(page.locator("#priority")).toHaveValue("urgent");
+    await expect(page.locator("#isPinned")).toBeChecked();
+    await expect(page.locator("#expiresAt")).toHaveValue("2027-01-15T12:30");
+    await page.getByRole("button", { name: "ارسال برای بررسی" }).click();
+    await expect(page.getByTestId("content-status")).toHaveText("در انتظار بررسی");
+
+    // ۲) ویرایشگر اعلان ارسال را می‌بیند، فرم ویرایش برایش مخفی است و تأیید و منتشر می‌کند
+    const editorCtx = await browser.newContext();
+    const editor = await editorCtx.newPage();
+    await login(editor, "e2e-editor", "Editor-Test-Pass-1");
+    await expect(editor).toHaveURL(/\/admin\/dashboard/);
+    await editor.goto("/admin/notifications");
+    const submittedItem = editor.getByTestId("notification-item").filter({ hasText: title });
+    await expect(submittedItem).toHaveCount(1);
+    await expect(submittedItem).toContainText("اطلاعیه در انتظار بررسی");
+    await editor.goto("/admin/announcements?status=PENDING_REVIEW");
+    await editor.getByRole("link", { name: title }).click();
+    await editor.waitForLoadState("networkidle");
+    await expect(editor.getByRole("alert").filter({ hasText: "اجازه ویرایش متن این اطلاعیه را ندارید" })).toBeVisible();
+    await expect(editor.getByTestId("content-status")).toHaveText("در انتظار بررسی");
+    await editor.getByRole("button", { name: "تأیید و انتشار" }).click();
+    await expect(editor.getByTestId("content-status")).toHaveText("منتشرشده");
+    await editorCtx.close();
+
+    // ۳) نویسنده وضعیت منتشرشده و اعلان انتشار را می‌بیند
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByTestId("content-status")).toHaveText("منتشرشده");
+    await page.getByTestId("notification-bell").click();
+    await expect(page).toHaveURL(/\/admin\/notifications$/);
+    const publishedItem = page.getByTestId("notification-item").filter({ hasText: title });
+    await expect(publishedItem).toHaveCount(1);
+    await expect(publishedItem).toContainText("اطلاعیه شما منتشر شد");
+
+    // ۴) ارسال و تأیید در گزارش فعالیت‌ها ثبت شده‌اند
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    await expect(rows.filter({ hasText: `ارسال اطلاعیه «${title}» برای بررسی` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `تأیید و انتشار اطلاعیه «${title}»` })).toHaveCount(1);
+  });
+
+  test("مدیر رویداد را ایجاد، جست‌وجو، ویرایش و حذف می‌کند و در لاگ ثبت می‌شود", async ({ page }) => {
+    const stamp = Date.now();
+    const title = `رویداد آزمایشی ${stamp}`;
+    const editedTitle = `رویداد آزمایشی ویرایش‌شده ${stamp}`;
+
+    await loginAsAdmin(page);
+    await page.goto("/admin/events/new");
+    await page.waitForLoadState("networkidle");
+    await page.locator("#title").fill(title);
+    await page.locator("#summary").fill("این خلاصه آزمایشی برای رویداد پنل مدیریت است.");
+    await page
+      .locator("#content")
+      .fill("این متن کامل آزمایشی برای رویداد است.\n\n## برنامه\n- سخنرانی\n- پرسش و پاسخ\n\nپاراگراف پایانی برای رسیدن به حداقل طول متن رویداد.");
+    await page.locator("#startAt").fill("2027-02-10T09:00");
+    await page.locator("#endAt").fill("2027-02-10T11:30");
+    await page.locator("#location").fill("تالار اصلی دانشگاه");
+    await page.locator("#status").selectOption("PUBLISHED");
+    await page.getByRole("button", { name: "ایجاد رویداد" }).click();
+    await expect(page).toHaveURL(/\/admin\/events$/);
+    const row = page.locator("tbody tr").filter({ hasText: title });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("تالار اصلی دانشگاه");
+    await expect(row).toContainText("منتشرشده");
+
+    // ویرایش با مقادیر پیش‌پرشده شامل تاریخ‌های محلی
+    await page.getByRole("link", { name: title }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByTestId("content-status")).toHaveText("منتشرشده");
+    await expect(page.locator("#location")).toHaveValue("تالار اصلی دانشگاه");
+    await expect(page.locator("#startAt")).toHaveValue("2027-02-10T09:00");
+    await expect(page.locator("#endAt")).toHaveValue("2027-02-10T11:30");
+    await page.locator("#title").fill(editedTitle);
+    await page.locator("#location").fill("آمفی‌تئاتر مرکزی");
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/events$/);
+    await expect(page.getByRole("link", { name: editedTitle })).toBeVisible();
+
+    // جست‌وجو در فهرست
+    await page.locator("#q").fill(String(stamp));
+    await page.getByRole("button", { name: "اعمال" }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/events\\?q=${stamp}`));
+    await expect(page.getByRole("link", { name: editedTitle })).toBeVisible();
+
+    // حذف نرم
+    await page.getByRole("link", { name: editedTitle }).click();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: `حذف رویداد «${editedTitle}»` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page).toHaveURL(/\/admin\/events$/);
+    await expect(page.getByRole("link", { name: editedTitle })).toHaveCount(0);
+
+    // ثبت ایجاد/ویرایش/حذف در گزارش فعالیت‌ها
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    await expect(rows.filter({ hasText: `ایجاد رویداد «${title}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `ویرایش رویداد «${editedTitle}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `حذف رویداد «${editedTitle}»` })).toHaveCount(1);
+  });
+});
+
 test.describe("پروفایل مدیر", () => {
   test("اعتبارسنجی، رمز فعلی اشتباه، تکراری نبودن و تغییر رمز با ابطال نشست", async ({ page, browser }) => {
     test.skip(!ADMIN.password, "ADMIN_PASSWORD تنظیم نشده است");

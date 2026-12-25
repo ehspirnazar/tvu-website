@@ -28,8 +28,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/dashboard", label: "داشبورد", icon: LayoutDashboard },
       { href: "/admin/news", label: "مدیریت اخبار", icon: FileText },
-      { href: "/admin/announcements", label: "اطلاعیه‌ها", icon: Megaphone, placeholder: true },
-      { href: "/admin/events", label: "رویدادها", icon: CalendarDays, placeholder: true },
+      { href: "/admin/announcements", label: "اطلاعیه‌ها", icon: Megaphone },
+      { href: "/admin/events", label: "رویدادها", icon: CalendarDays },
     ],
   },
   {

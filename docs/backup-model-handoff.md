@@ -104,6 +104,20 @@
 
 - هش: `33bd4eb` (۱۴ فایل؛ کد + تست + docs — ۸۸۷ خط افزوده)
 
+## Phase 5a — گردش کاری خبر (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید/ویرایش‌شده:
+- `src/components/admin/news-workflow-panel.tsx` (جدید) — پنل کلاینت گردش کاری در ویرایش خبر: وضعیت (`data-testid="news-status"`)، «ارسال برای بررسی»، «تأیید و انتشار»، «درخواست اصلاح»/«رد خبر» با مودال یادداشت اجباری؛ یادداشت بررسی‌کننده با `Alert tone="danger"`. پنل همیشه رندر می‌شود (حتی وقتی دکمه‌ای نیست) تا وضعیت قابل مشاهده باشد.
+- `src/lib/actions/news.actions.ts` — `reviewNewsAction`: یادداشت برای REJECT/REQUEST_CHANGES اجباری (≥۳ کاراکتر) سمت سرور.
+- `src/services/admin-news.service.ts` — `getAdminNewsById` فیلدهای گردش کاری (`submittedAt`, `reviewedAt`, `reviewNote`, `publishedAt`, `reviewedBy`) را برمی‌گرداند.
+- `src/app/admin/(panel)/news/[id]/page.tsx` — `canEditContent`/`canReviewContent`/`canPublishContent` محاسبه و به پنل/فرم پاس داده می‌شود؛ Badge وضعیت؛ برای غیرمالک فرم ویرایش رندر نمی‌شود؛ `notice` برای PENDING_REVIEW/REJECTED.
+- `src/app/admin/(panel)/news/new/page.tsx` + `src/components/admin/news-form.tsx` — prop `canPublish` (گزینه PUBLISHED مخفی برای AUTHOR؛ سرور همچنان بررسی می‌کند) + `notice`.
+- `tests/e2e/global-setup.ts` — seed `e2e-author` (AUTHOR/`Author-Test-Pass-1`) و `e2e-editor` (EDITOR/`Editor-Test-Pass-1`).
+- `tests/e2e/admin.spec.ts` — describe «گردش کاری خبر» (۱ تست بلند: ساخت/ارسال نویسنده → درخواست اصلاح ویرایشگر → اصلاح/ارسال مجدد نویسنده → تأیید و انتشار ویرایشگر → نمایش عمومی → لاگ‌ها).
+- نکته تست: Next.js route announcer هم `role="alert"` دارد؛ در assertهای `getByRole("alert")` باید با `filter({ hasText })` محدود شد.
+
+**راستی‌آزمایی 5a:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۰ فایل / ۸۵ تست) · build ✅ · `npm run test:e2e` ✅ (۳۸ تست، ۴۱.۶ ثانیه).
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).

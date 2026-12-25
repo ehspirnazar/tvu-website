@@ -162,6 +162,33 @@
 - `contentFormat` فعلاً `"plain"` است تا Tiptap در 5g.
 - E2E اعلان‌ها در تست اطلاعیه بر اساس متن/عنوان آیتم بررسی می‌شود، نه شمارش دقیق نشانگر (چون تست گردش خبر اعلان‌های خوانده‌نشده باقی می‌گذارد).
 
+## Phase 5d — حوزه‌های آموزشی و لینک‌های سریع + تجمیع عمومی (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/validations/taxonomy.ts` — `educationCategorySchema` (تبدیل `skills` با `parseSkills`)، `quickLinkSchema`، `hostFromHref`.
+- `src/services/admin-taxonomy.service.ts` — لیست/جزئیات دسته‌ها و لینک‌ها مرتب بر `order`.
+- `src/lib/actions/taxonomy.actions.ts` — CRUD + فعال/غیرفعال‌سازی با `assertAdmin`، مجوز `MANAGE_EDUCATION`/`MANAGE_QUICK_LINKS`، `runAuditedWrite` (حذف قطعی چون `deletedAt` ندارند) و revalidate.
+- `src/components/admin/category-form.tsx` + `quick-link-form.tsx` + `active-toggle.tsx` + `delete-taxonomy-button.tsx` + `permission-denied.tsx` + `taxonomy-meta.ts`.
+- صفحات `src/app/admin/(panel)/categories/{page,new/page,[id]/page}.tsx` و `src/app/admin/(panel)/quick-links/{page,new/page,[id]/page}.tsx`.
+- `src/services/public-content.service.ts` + `src/lib/content/public-types.ts` — تجمیع DB (`isActive: true`، مرتب بر `order` سپس `createdAt`) با fallback ثابت در demo.
+- `tests/unit/taxonomy.test.ts`.
+
+فایل‌های ویرایش‌شده:
+- `src/components/admin/panel-nav.ts` — حذف placeholder دو ماژول.
+- `src/lib/validations/content.ts` — export شدن `imageRule` برای استفاده مشترک (بدون تغییر رفتار).
+- `src/app/(public)/(home)/page.tsx`، `src/app/(public)/layout.tsx`، `src/app/(public)/fields/[slug]/page.tsx` (force-dynamic و DBمحور + تصویر شاخص)، `src/app/sitemap.ts`.
+- `src/components/layout/{site-header,site-footer,systems-menu,mobile-nav,service-icon}.tsx` و `src/components/home/{fields-section,services-section,field-icon}.tsx` — prop‌محور با `PublicServiceLink`/`PublicField`؛ در `not-found.tsx` از `staticPublicServices()` به‌عنوان fallback استفاده می‌شود.
+- `scripts/seed.ts` + `tests/e2e/global-setup.ts` — Seed idempotent دسته‌های آموزشی (`FIELDS`) و ۶ لینک سریع (`SERVICES`) با `$setOnInsert`؛ پاک‌سازی `e2e-`/`/e2e-link-` در global-setup.
+- `tests/e2e/admin.spec.ts` — describe «حوزه‌های آموزشی و لینک‌های سریع» (۳ تست: چرخه کامل دسته، چرخه کامل لینک، رد دسترسی مدیر بدون مجوز).
+
+**راستی‌آزمایی 5d:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۲ فایل / ۱۰۷ تست) · build ✅ · `npm run test:e2e` ✅ (۴۳ تست، ۵۹٫۸ ثانیه). checkpoint: `8579482a52cb241ade900790bd243811946ea3ff`.
+
+**تصمیم‌ها/نکات:**
+- نگاشت مجوزها: `MANAGE_EDUCATION` برای `/admin/categories` و `MANAGE_QUICK_LINKS` برای `/admin/quick-links`؛ `MANAGE_CATEGORIES` برای آینده (`NewsCategory`) رزرو ماند.
+- حذف دسته/لینک قطعی است چون مدل‌ها `deletedAt` ندارند؛ سابقه حذف در AuditLog می‌ماند و slug آزاد می‌شود.
+- `host` لینک سریع سمت سرور از `new URL(href).host` محاسبه می‌شود، نه از ورودی کاربر.
+- E2Eهای عمومی به وجود دسته `ict` و ۶ لینک فعال وابسته‌اند؛ Seed تست این پیش‌نیاز را تضمین می‌کند و تست‌های مدیریتی داده ساخته‌شده را در پایان حذف می‌کنند.
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -171,8 +198,8 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 4b تکمیل و commit است** — checkpoint `33bd4eb`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۸۵ unit/۳۷ E2E/build).
-2. Phase 5: گردش خبر `DRAFT → PENDING_REVIEW → PUBLISHED/REJECTED` + CRUD اطلاعیه‌ها/رویدادها + دسته‌های آموزشی/لینک‌های سریع + کتابخانه مدیا + نمای سایت (فقط SUPER_ADMIN) + Tiptap + sanitize + اعلان‌ها. الگوی guard اکشن‌ها (news.actions) را برای ماژول‌های جدید تکرار کنید.
+1. **Phase 5d تکمیل و commit است** — checkpoint `8579482a52cb241ade900790bd243811946ea3ff`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۰۷ unit/۴۳ E2E/build).
+2. Phase 5 ادامه: **5e** کتابخانه مدیا (آداپتور موجود، `MEDIA_UPLOAD`/`MEDIA_DELETE`، مجوز `MANAGE_MEDIA`، محافظ حذف مدیای در استفاده) → **5f** نمای سایت فقط SUPER_ADMIN (`SiteSettings`، `SETTINGS_UPDATE`) → **5g** Tiptap + sanitize و اتصال `contentFormat` → صفحات عمومی اطلاعیه‌ها/رویدادها. الگوی guard اکشن‌ها (news.actions/taxonomy.actions) را تکرار کنید.
 3. Phase 6: demo mode (fixtures قطعی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
 4. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
 
@@ -183,5 +210,5 @@
 - صفحات `(panel)` به‌دلیل `loading.tsx` استریم می‌شوند؛ `notFound()` در این صفحات وضعیت 200 برمی‌گرداند (نه 404) ولی UI not-found + `noindex` رندر می‌شود. تست‌های E2E نباید کد وضعیت 404 را assert کنند برای این صفحات.
 - حذف واقعی کاربر در Phase 4b پیاده نشده (عمداً)؛ فقط غیرفعال‌سازی (`isActive`) موجود است.
 - ستون‌های «تصویر/آخرین ورود/فعالیت» در فهرست کاربران هنوز کامل نیست.
-- سایت عمومی فعلاً داده‌های ثابت (site.ts) برای حوزه‌ها/خدمات دارد؛ تجمیع DB در Phase 5.
+- سایت عمومی حوزه‌ها/خدمات را از DB می‌خواند (Phase 5d)؛ داده‌های ثابت `fields.ts`/`SERVICES` فقط در حالت demo یا fallbackهای خارج از چیدمان عمومی (مثل `not-found`) استفاده می‌شوند.
 - demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.

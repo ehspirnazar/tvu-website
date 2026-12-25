@@ -5,7 +5,7 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a، 5b و 5c ✅ تکمیل. فاز بعد: 5d (دسته‌های آموزشی/لینک‌های سریع + تجمیع عمومی)، سپس مدیا، نمای سایت، Tiptap.
+- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a، 5b، 5c و 5d ✅ تکمیل. فاز بعد: 5e (کتابخانه مدیا)، سپس نمای سایت، Tiptap و صفحات عمومی اطلاعیه‌ها/رویدادها.
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
@@ -14,6 +14,7 @@
 - **checkpoint Phase 5a:** `c94eb163856c51bdb8c13dd3189b7d406bf74071`
 - **checkpoint Phase 5b:** `93d65680f972784b128feae8f016b51c9db41adf`
 - **checkpoint Phase 5c:** `7ae41eeb0c54c39e07216e43e8f5bf50b63c41dc`
+- **checkpoint Phase 5d:** `8579482a52cb241ade900790bd243811946ea3ff`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -122,9 +123,23 @@
 
 **محدودیت‌ها:** صفحات عمومی `/announcements` و `/events` هنوز ساخته نشده‌اند (در گام تجمیع عمومی فاز 5d بررسی می‌شود)؛ فرم‌های اطلاعیه/رویداد فعلاً متن ساده (`contentFormat: "plain"`) ذخیره می‌کنند تا Tiptap در 5g؛ `expiresAt` در سمت عمومی اعمال نمی‌شود چون هنوز صفحه عمومی وجود ندارد.
 
+### Phase 5d — حوزه‌های آموزشی و لینک‌های سریع + تجمیع عمومی ✅ تکمیل و راستی‌آزمایی‌شده
+
+- `src/lib/validations/taxonomy.ts` — `educationCategorySchema` (عنوان/اسلاگ/خلاصه/توضیحات، `skills` به‌صورت متن چندخطی یا جداشده با ویرگول و تبدیل با `parseSkills` به آرایه یکتا، `icon` از enum، `imageRule` مشترک با خبر، ترتیب صحیح نامنفی) و `quickLinkSchema` (نشانی فقط http/https معتبر؛ `hostFromHref` دامنه را سمت سرور از `new URL(href).host` استخراج می‌کند).
+- `src/services/admin-taxonomy.service.ts` — `listAdminCategories`/`getAdminCategoryById` و `listAdminQuickLinks`/`getAdminQuickLinkById` مرتب‌شده بر اساس `order` سپس `createdAt`.
+- `src/lib/actions/taxonomy.actions.ts` — `create/update/delete` و `setCategoryActiveAction`/`setQuickLinkActiveAction` با `assertAdmin`، مجوز `MANAGE_EDUCATION` برای دسته‌های آموزشی و `MANAGE_QUICK_LINKS` برای لینک‌های سریع، `runAuditedWrite` (entityType‌های `EducationCategory`/`QuickLink`)، تشخیص slug تکراری (`exists`/`isDuplicateKeyError`)، حذف قطعی (مدل‌ها `deletedAt` ندارند؛ سابقه در AuditLog می‌ماند) و revalidate مسیرهای عمومی/پنل.
+- فرم‌ها و صفحات مدیریت: `category-form.tsx` + `quick-link-form.tsx` (react-hook-form/zod، ساخت خودکار slug، پیش‌نمایش آیکون/تصویر، انتخاب آیکون از enum)، `active-toggle.tsx`، `delete-taxonomy-button.tsx`، `permission-denied.tsx`، `taxonomy-meta.ts`؛ صفحات `/admin/categories` (فهرست/جدید/[id]) و `/admin/quick-links` (فهرست/جدید/[id]) و حذف placeholder هر دو از `panel-nav.ts`.
+- تجمیع عمومی: `src/services/public-content.service.ts` (`getPublicFields`/`getPublicFieldBySlug` فقط `isActive: true` با مرتب‌سازی `order asc, createdAt asc`؛ `getPublicServices`؛ fallback به داده ثابت فقط در `isDemoMode()`) + انواع مشترک `src/lib/content/public-types.ts`. صفحه اصلی، هدر/فوتر/منوی موبایل/منوی سامانه‌ها، صفحه `/fields/[slug]` (اکنون `force-dynamic` و DBمحور با پشتیبانی تصویر) و `sitemap.ts` از همین سرویس می‌خوانند؛ حالت خالی برای هر دو بخش نمایش داده می‌شود.
+- Seed: `scripts/seed.ts` و `tests/e2e/global-setup.ts` دسته‌های آموزشی (از `FIELDS`، شامل `ict`) و ۶ لینک سریع فعال (از `SERVICES`) را به‌صورت idempotent (`$setOnInsert`) می‌سازند.
+- تست‌ها: `tests/unit/taxonomy.test.ts` (۱۰ تست: اسکیماها، `parseSkills`، `hostFromHref`) → مجموع ۱۰۷ تست؛ ۳ تست E2E جدید در describe «حوزه‌های آموزشی و لینک‌های سریع» (چرخه دسته با slug تکراری/نمایش عمومی/غیرفعال‌سازی→۴۰۴/حذف/لاگ، چرخه لینک با استخراج دامنه/نمایش در خدمات/حذف از سایت عمومی/لاگ، و رد دسترسی مدیر بدون مجوز).
+
+**راستی‌آزمایی 5d:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۲ فایل / ۱۰۷ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۴۳ تست**، ۵۹٫۸ ثانیه). checkpoint: `8579482a52cb241ade900790bd243811946ea3ff`.
+
+**محدودیت‌ها:** `MANAGE_CATEGORIES` هنوز برای UI دسته‌بندی اخبار (`NewsCategory`) استفاده نمی‌شود و برای آینده رزرو است؛ صفحات عمومی `/announcements` و `/events` همچنان ساخته نشده‌اند؛ در حالت demo همچنان از داده ثابت `FIELDS`/`SERVICES` استفاده می‌شود.
+
 ### باقی‌مانده فاز ۵
 
-- **5d:** دسته‌های آموزشی + لینک‌های سریع (ترتیب/فعال‌سازی/تجمیع عمومی به‌جای `src/content/fields.ts` و `src/content/site.ts`) + صفحات عمومی اطلاعیه‌ها/رویدادها (در صورت نیاز)
+- **5d (باقی‌مانده):** صفحات عمومی اطلاعیه‌ها/رویدادها (در صورت نیاز؛ `expiresAt` هنوز عمومی اعمال نمی‌شود)
 - **5e:** کتابخانه مدیا (آداپتور موجود؛ لیست/جستجو/فیلتر/پیش‌نمایش/متادیتا/کاربرد؛ محافظ حذف مدیای در حال استفاده)
 - **5f:** نمای سایت فقط SUPER_ADMIN (لوگو/هیرو/تصویر پیش‌فرض/فوتر/پالت‌ها؛ validation؛ بدون تزریق HTML/JS/CSS)
 - **5g:** ویرایشگر Tiptap (نصب شود) + sanitize XSS + سازگار SSR + اتصال به محتوای خبر/اطلاعیه
@@ -165,3 +180,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5a: پنل گردش کاری خبر + یادداشت اجباری بررسی + تست E2E؛ typecheck/lint/۸۵ unit/build/۳۸ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5b: اعلان‌ها (سرویس/اکشن/صفحه/زنگ polling) + emit از گردش خبر + تست E2E؛ typecheck/lint/۸۵ unit/build/۳۸ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5c: CRUD اطلاعیه‌ها/رویدادها + گردش کاری و اعلان مشترک + تست‌ها؛ typecheck/lint/۹۷ unit/build/۴۰ E2E | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | Phase 5d: CRUD حوزه‌های آموزشی/لینک‌های سریع + تجمیع DB در سایت عمومی + Seed + تست‌ها؛ typecheck/lint/۱۰۷ unit/build/۴۳ E2E | ✅ |

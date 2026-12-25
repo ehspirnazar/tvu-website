@@ -11,6 +11,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2", "mongoose"],
+  experimental: {
+    // بارگذاری مستقیم تصاویر تا ۵ مگابایت از طریق Server Action (به‌همراه سرباره multipart).
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

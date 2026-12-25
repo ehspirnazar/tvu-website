@@ -662,6 +662,121 @@ test.describe("حوزه‌های آموزشی و لینک‌های سریع", ()
   });
 });
 
+test.describe("کتابخانه رسانه", () => {
+  // PNG یک‌پیکسلی معتبر (۱×۱) برای آزمون بارگذاری واقعی.
+  const TINY_PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
+    "base64",
+  );
+
+  test("بارگذاری، اعتبارسنجی، جست‌وجو، محافظ حذف در استفاده، حذف و ثبت لاگ", async ({ page, request }) => {
+    const stamp = Date.now();
+    const filename = `e2e-media-${stamp}.png`;
+    const badFilename = `e2e-bad-${stamp}.png`;
+    const categoryTitle = `حوزه تصویر آزمایشی ${stamp}`;
+    const categorySlug = `e2e-media-cat-${stamp}`;
+
+    await loginAsAdmin(page);
+    await page.goto("/admin/media");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("کتابخانه رسانه");
+
+    // محتوای غیرتصویری حتی با پسوند و MIME جعلی سمت سرور رد می‌شود (Magic Bytes).
+    await page.locator("#media-file").setInputFiles({
+      name: badFilename,
+      mimeType: "image/png",
+      buffer: Buffer.from("not-an-image"),
+    });
+    await page.getByRole("button", { name: "بارگذاری تصویر" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "فقط تصاویر JPEG، PNG و WebP مجاز هستند." })).toBeVisible();
+
+    // بارگذاری تصویر معتبر
+    await page.locator("#media-file").setInputFiles({ name: filename, mimeType: "image/png", buffer: TINY_PNG });
+    await page.getByRole("button", { name: "بارگذاری تصویر" }).click();
+    const card = page.getByTestId("media-card").filter({ hasText: filename });
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText("۱×۱ پیکسل");
+    await expect(card).toContainText("استفاده‌نشده");
+
+    // پیش‌نمایش، متادیتا و نشانی قابل سرویس‌دهی
+    await card.getByRole("button", { name: `پیش‌نمایش تصویر «${filename}»` }).first().click();
+    const preview = page.getByRole("dialog");
+    await expect(preview).toBeVisible();
+    const mediaUrl = (await preview.getByTestId("media-url").innerText()).trim();
+    expect(mediaUrl).toMatch(/^\/api\/media\/images\/[0-9a-f-]+\.png$/);
+    const served = await request.get(mediaUrl);
+    expect(served.status()).toBe(200);
+    expect(served.headers()["content-type"]).toBe("image/png");
+    await preview.getByLabel("بستن", { exact: true }).click();
+    await expect(preview).toBeHidden();
+
+    // جست‌وجو و فیلتر نوع فایل
+    await page.locator("#q").fill(filename);
+    await page.getByRole("button", { name: "اعمال" }).click();
+    await expect(page.getByTestId("media-card")).toHaveCount(1);
+    await expect(page.getByText("۱ تصویر مطابق فیلتر")).toBeVisible();
+    await page.locator("#mime").selectOption("image/jpeg");
+    await page.getByRole("button", { name: "اعمال" }).click();
+    await expect(page.getByText("تصویری با این فیلتر پیدا نشد")).toBeVisible();
+    await page.getByRole("link", { name: "پاک کردن", exact: true }).click();
+    await expect(page.getByTestId("media-card").filter({ hasText: filename })).toHaveCount(1);
+
+    // ارجاع به تصویر از یک حوزه آموزشی: حذف تصویر مسدود می‌شود
+    await page.goto("/admin/categories/new");
+    await page.waitForLoadState("networkidle");
+    await page.locator("#title").fill(categoryTitle);
+    await page.locator("#slug").fill(categorySlug);
+    await page.locator("#summary").fill("خلاصه آزمایشی حوزه دارای تصویر برای آزمون کتابخانه رسانه.");
+    await page.locator("#description").fill("توضیحات کامل آزمایشی حوزه دارای تصویر برای آزمون خودکار کتابخانه رسانه.");
+    await page.locator("#image").fill(mediaUrl);
+    await page.getByRole("button", { name: "ایجاد حوزه آموزشی" }).click();
+    await expect(page).toHaveURL(/\/admin\/categories$/);
+
+    await page.goto(`/admin/media?q=${encodeURIComponent(filename)}`);
+    const usedCard = page.getByTestId("media-card").filter({ hasText: filename });
+    await expect(usedCard).toHaveCount(1);
+    await expect(usedCard).toContainText("در استفاده: ۱ مورد");
+    await expect(usedCard.getByRole("button", { name: `حذف تصویر «${filename}»` })).toBeDisabled();
+
+    // پس از حذف حوزه، تصویر آزاد و قابل حذف می‌شود
+    await page.goto("/admin/categories");
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: categoryTitle })
+      .getByRole("button", { name: `حذف حوزه آموزشی «${categoryTitle}»` })
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page.locator("tbody tr").filter({ hasText: categoryTitle })).toHaveCount(0);
+
+    await page.goto(`/admin/media?q=${encodeURIComponent(filename)}`);
+    const freeCard = page.getByTestId("media-card").filter({ hasText: filename });
+    await expect(freeCard).toContainText("استفاده‌نشده");
+    await freeCard.getByRole("button", { name: `حذف تصویر «${filename}»` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page.getByTestId("media-card")).toHaveCount(0);
+    const gone = await request.get(mediaUrl);
+    expect(gone.status()).toBe(404);
+
+    // ثبت بارگذاری و حذف در گزارش فعالیت‌ها
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    const uploadRow = rows.filter({ hasText: `بارگذاری تصویر «${filename}»` });
+    await expect(uploadRow).toHaveCount(1);
+    await expect(uploadRow).toContainText("بارگذاری رسانه");
+    const deleteRow = rows.filter({ hasText: `حذف تصویر «${filename}»` });
+    await expect(deleteRow).toHaveCount(1);
+    await expect(deleteRow).toContainText("حذف رسانه");
+  });
+
+  test("مدیر بدون مجوز به کتابخانه رسانه دسترسی ندارد", async ({ page }) => {
+    await login(page, "e2e-plainadmin", "Plain-Admin-Test-1");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/admin/media");
+    await expect(page.getByRole("alert").filter({ hasText: "اجازه مدیریت رسانه را ندارید" })).toBeVisible();
+    await expect(page.locator("#media-file")).toHaveCount(0);
+  });
+});
+
 test.describe("پروفایل مدیر", () => {
   test("اعتبارسنجی، رمز فعلی اشتباه، تکراری نبودن و تغییر رمز با ابطال نشست", async ({ page, browser }) => {
     test.skip(!ADMIN.password, "ADMIN_PASSWORD تنظیم نشده است");

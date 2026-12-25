@@ -15,7 +15,7 @@ import { formatJalaliDate, toFa } from "@/lib/utils/persian";
 
 export const metadata: Metadata = { title: "گزارش فعالیت‌ها" };
 
-const ACTIONS: AuditAction[] = ["CREATE", "UPDATE", "DELETE", "LOGIN", "LOGOUT"];
+const ACTIONS: AuditAction[] = ["CREATE", "UPDATE", "DELETE", "LOGIN", "LOGOUT", "MEDIA_UPLOAD", "MEDIA_DELETE"];
 
 export default async function LogsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin();

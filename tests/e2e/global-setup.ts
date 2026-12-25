@@ -1,6 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 import mongoose, { type Types } from "mongoose";
-import { AdminUser, EducationCategory, News, NewsCategory, Notification, QuickLink, SiteSettings } from "../../src/models";
+import { AdminUser, EducationCategory, MediaAsset, News, NewsCategory, Notification, QuickLink, SiteSettings } from "../../src/models";
+import { getStorageAdapter } from "../../src/lib/storage";
 import { FIELDS } from "../../src/content/fields";
 import { SERVICES } from "../../src/content/site";
 import { hashPassword } from "../../src/lib/auth/password-core";
@@ -31,12 +32,24 @@ export default async function globalSetup(): Promise<void> {
       NewsCategory.createIndexes(),
       QuickLink.createIndexes(),
       SiteSettings.createIndexes(),
+      MediaAsset.createIndexes(),
     ]);
 
     // پاک‌سازی هدفمند حساب‌ها/محتواهای ساخته‌شده توسط آزمون‌ها تا در اجراهای بعدی تداخل نکنند.
     await AdminUser.deleteMany({ username: { $regex: /^e2e-user-/ } });
     await EducationCategory.deleteMany({ slug: /^e2e-/ });
     await QuickLink.deleteMany({ href: { $regex: /\/e2e-link-/ } });
+    const leftoverMedia = await MediaAsset.find({ originalName: /^e2e-/ })
+      .select("storageKey")
+      .lean<Array<{ storageKey: string }>>();
+    for (const media of leftoverMedia) {
+      try {
+        await getStorageAdapter().delete(media.storageKey);
+      } catch {
+        // فایل ناموجود یا یتیم مانع ادامه آماده‌سازی آزمون نمی‌شود.
+      }
+    }
+    await MediaAsset.deleteMany({ originalName: /^e2e-/ });
 
     const passwordHash = await hashPassword(password);
     const superAdmin = await AdminUser.findOne({ role: "SUPER_ADMIN" }).select("_id").lean<{ _id: Types.ObjectId } | null>();

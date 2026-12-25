@@ -12,4 +12,4 @@ test-results/
 next-env.d.ts
 .DS_Store
 # فایل‌های بارگذاری‌شده کاربران هرگز نباید در Git ذخیره شوند
-storage/
+/storage/

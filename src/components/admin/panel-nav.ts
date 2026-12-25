@@ -37,7 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/categories", label: "دسته‌های آموزشی", icon: GraduationCap },
       { href: "/admin/quick-links", label: "لینک‌های سریع", icon: Link2 },
-      { href: "/admin/media", label: "کتابخانه رسانه", icon: Images, placeholder: true },
+      { href: "/admin/media", label: "کتابخانه رسانه", icon: Images },
     ],
   },
   {

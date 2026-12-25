@@ -189,6 +189,36 @@
 - `host` لینک سریع سمت سرور از `new URL(href).host` محاسبه می‌شود، نه از ورودی کاربر.
 - E2Eهای عمومی به وجود دسته `ict` و ۶ لینک فعال وابسته‌اند؛ Seed تست این پیش‌نیاز را تضمین می‌کند و تست‌های مدیریتی داده ساخته‌شده را در پایان حذف می‌کنند.
 
+## Phase 5e — کتابخانه رسانه (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/utils/media.ts` — `MAX_MEDIA_BYTES` (۵MB)، `MEDIA_ACCEPT`، برچسب MIME، `formatBytes`، `middleTruncateFilename`.
+- `src/lib/media/image-dimensions.ts` — خواندن ابعاد PNG/JPEG/WebP از هدر فایل؛ خطای فرمت ⇒ `null`.
+- `src/services/admin-media.service.ts` — `listAdminMedia` (جست‌وجوی نام، فیلتر MIME، صفحه‌بندی ۱۲تایی) و `getMediaUsage`؛ شمارش کاربرد در News/Announcement/Event (فقط `deletedAt: null`)، EducationCategory، `AdminUser.avatarMediaId` و `SiteSettings` (شناسه‌ها و `sectionImages`) با تطبیق شناسه یا URL.
+- `src/lib/actions/media.actions.ts` — `uploadMediaAction` و `deleteMediaAction` با `assertAdmin`، `hasPermission(..., "MANAGE_MEDIA")`، `runAuditedWrite` (`MEDIA_UPLOAD`/`MEDIA_DELETE`، entityType `MediaAsset`)، محافظ حذف و پاک‌سازی فایل در خطا.
+- `src/components/admin/media-upload.tsx` + `media-card.tsx` — آپلود drag&drop با پیش‌نمایش/اعتبارسنجی کلاینت، کارت رسانه با پیش‌نمایش مودال، کپی نشانی، نمایش کاربرد و غیرفعال‌سازی حذف در حال استفاده.
+- `src/app/admin/(panel)/media/page.tsx` — صفحه واقعی با جست‌وجو/فیلتر/صفحه‌بندی/EmptyState و `PermissionDenied`.
+- `tests/unit/media.test.ts` — ۷ تست.
+
+فایل‌های ویرایش‌شده:
+- `next.config.ts` — `experimental.serverActions.bodySizeLimit: "6mb"` برای آپلود تا ۵ مگابایت.
+- `src/lib/storage/config.ts` — `MAX_UPLOAD_BYTES` از `MAX_MEDIA_BYTES` مشترک می‌آید (بدون تغییر مقدار).
+- `src/components/admin/panel-nav.ts` — حذف placeholder «کتابخانه رسانه».
+- `src/app/admin/(panel)/logs/page.tsx` — افزودن `MEDIA_UPLOAD`/`MEDIA_DELETE` به فیلتر نوع فعالیت.
+- `.gitignore` — **مهم:** `storage/` به `/storage/` تغییر کرد چون قبلاً `src/lib/storage/` را هم ignore می‌کرد و آداپتور ذخیره‌سازی در Git ثبت نشده بود؛ اکنون `src/lib/storage/*` ردیابی می‌شود.
+- `tests/e2e/global-setup.ts` — `MediaAsset.createIndexes()` و پاک‌سازی رکورد/فایل‌های `e2e-` در ابتدای اجرا.
+- `tests/e2e/admin.spec.ts` — describe «کتابخانه رسانه» (۲ تست: چرخه کامل آپلود/اعتبارسنجی/پیش‌نمایش/جست‌وجو/محافظ حذف/حذف/لاگ؛ رد مدیر بدون مجوز).
+
+**راستی‌آزمایی 5e:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۳ فایل / ۱۱۴ تست) · build ✅ · `npm run test:e2e` ✅ (۴۵ تست، ۱٫۲ دقیقه). checkpoint: `17498db7891396aefb81d1f4bf6da98375e0c4f5`.
+
+**تصمیم‌ها/نکات:**
+- آپلود از طریق Server Action انجام می‌شود (نه Route Handler جدید) و به همین دلیل `bodySizeLimit` روی ۶MB تنظیم شد؛ اعتبارسنجی واقعی همچنان در `validateMediaUpload` با Magic Bytes انجام می‌شود.
+- حذف رسانه حذف نرم رکورد (`deletedAt`) + Audit است و فایل فیزیکی پس از موفقیت Audit حذف می‌شود؛ سرویس‌دهی `/api/media/[...key]` از DB نمی‌خواند و با حذف فایل ۴۰۴ می‌دهد.
+- ارجاع‌های محتوای حذف‌نرم‌شده در شمارش کاربرد لحاظ نمی‌شوند تا پس از حذف محتوا تصویر آزاد شود؛ ارجاع به تصویر در `SiteSettings` با `sectionImages` (نشانی متنی) و فیلدهای `*MediaId` هر دو پوشش داده شده تا فاز 5f آماده باشد.
+- الگوی E2E: فایل تستی PNG به‌صورت Buffer درون تست است (بدون فایل باینری جدید)؛ نام‌ها با پیشوند `e2e-` تا global-setup بتواند باقی‌مانده را پاک کند.
+
+**محدودیت‌های 5e:** بررسی کاربرد + حذف نرم تراکنشی نیست؛ حذف فایل best-effort است (یتیم‌ماندن فایل در صورت خطا)؛ فقط ذخیره‌سازی محلی؛ بدون بهینه‌سازی/تغییر اندازه/حذف EXIF؛ ابعاد فقط از هدر و در صورت ناشناخته بودن `null`.
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).
@@ -198,8 +228,8 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 5d تکمیل و commit است** — checkpoint `8579482a52cb241ade900790bd243811946ea3ff`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۰۷ unit/۴۳ E2E/build).
-2. Phase 5 ادامه: **5e** کتابخانه مدیا (آداپتور موجود، `MEDIA_UPLOAD`/`MEDIA_DELETE`، مجوز `MANAGE_MEDIA`، محافظ حذف مدیای در استفاده) → **5f** نمای سایت فقط SUPER_ADMIN (`SiteSettings`، `SETTINGS_UPDATE`) → **5g** Tiptap + sanitize و اتصال `contentFormat` → صفحات عمومی اطلاعیه‌ها/رویدادها. الگوی guard اکشن‌ها (news.actions/taxonomy.actions) را تکرار کنید.
+1. **Phase 5e تکمیل و commit است** — checkpoint `17498db7891396aefb81d1f4bf6da98375e0c4f5`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۱۱۴ unit/۴۵ E2E/build). توجه: `src/lib/storage/*` اکنون در Git ردیابی می‌شود (قبلاً `.gitignore` آن را ignore می‌کرد).
+2. Phase 5 ادامه: **5f** نمای سایت فقط SUPER_ADMIN (`SiteSettings`، `SETTINGS_UPDATE`، انتخاب تصویر از کتابخانه رسانه با `getMediaUsage` موجود، پالت‌ها، لوگو/هیرو/تصویر پیش‌فرض/بخش‌ها) → **5g** Tiptap + sanitize و اتصال `contentFormat` → صفحات عمومی اطلاعیه‌ها/رویدادها. الگوی guard اکشن‌ها (media.actions/taxonomy.actions) را تکرار کنید.
 3. Phase 6: demo mode (fixtures قطعی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
 4. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.
 
@@ -212,3 +242,4 @@
 - ستون‌های «تصویر/آخرین ورود/فعالیت» در فهرست کاربران هنوز کامل نیست.
 - سایت عمومی حوزه‌ها/خدمات را از DB می‌خواند (Phase 5d)؛ داده‌های ثابت `fields.ts`/`SERVICES` فقط در حالت demo یا fallbackهای خارج از چیدمان عمومی (مثل `not-found`) استفاده می‌شوند.
 - demo mode فقط گارد env دارد؛ پیاده‌سازی کامل نکرده.
+- کتابخانه رسانه (Phase 5e): محافظ حذف با بررسی کاربرد سرویس انجام می‌شود اما تراکنشی با ایجاد ارجاع هم‌زمان نیست؛ حذف فایل فیزیکی پس از Audit best-effort است؛ فقط ذخیره‌سازی محلی پشتیبانی می‌شود؛ آپلود به `experimental.serverActions.bodySizeLimit = "6mb"` وابسته است؛ بهینه‌سازی/تغییر اندازه/EXIF انجام نمی‌شود.

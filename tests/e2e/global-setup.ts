@@ -1,6 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import mongoose, { type Types } from "mongoose";
-import { AdminUser, News, NewsCategory, SiteSettings } from "../../src/models";
+import { AdminUser, News, NewsCategory, Notification, SiteSettings } from "../../src/models";
 import { hashPassword } from "../../src/lib/auth/password-core";
 import { passwordRule } from "../../src/lib/validations/common";
 import { emailRule, usernameRule } from "../../src/lib/validations/profile";
@@ -132,6 +132,12 @@ export default async function globalSetup(): Promise<void> {
         { upsert: true },
       );
     }
+
+    // پاک‌سازی هدفمند اعلان‌های حساب‌های تستی تا شمارش خوانده‌نشده در اجراهای بعدی تکرارپذیر بماند.
+    const notificationRecipients = await AdminUser.find({ username: { $in: [username, "e2e-author", "e2e-editor"] } })
+      .select("_id")
+      .lean<Array<{ _id: Types.ObjectId }>>();
+    await Notification.deleteMany({ recipientId: { $in: notificationRecipients.map((u) => u._id) } });
 
     const categories = [
       { name: "اطلاعیه", slug: "announcement" },

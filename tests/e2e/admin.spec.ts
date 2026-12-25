@@ -243,6 +243,8 @@ test.describe("گردش کاری خبر", () => {
     const editor = await editorCtx.newPage();
     await login(editor, "e2e-editor", "Editor-Test-Pass-1");
     await expect(editor).toHaveURL(/\/admin\/dashboard/);
+    // اعلان ارسال برای بررسی به ویرایشگر می‌رسد و زنگ نوار بالا شمارش را نشان می‌دهد
+    await expect(editor.getByTestId("notification-badge")).toHaveText("۱");
     await editor.goto("/admin/news?status=PENDING_REVIEW");
     await editor.getByRole("link", { name: newsTitle }).click();
     await editor.waitForLoadState("networkidle");
@@ -261,6 +263,19 @@ test.describe("گردش کاری خبر", () => {
     await page.reload();
     await page.waitForLoadState("networkidle");
     await expect(page.getByText(reviewNote)).toBeVisible();
+    // اعلان درخواست اصلاح برای نویسنده: زنگ شمارش، صفحه اعلان‌ها و علامت‌گذاری خوانده‌شده
+    const newsUrl = page.url();
+    await expect(page.getByTestId("notification-badge")).toHaveText("۱");
+    await page.getByTestId("notification-bell").click();
+    await expect(page).toHaveURL(/\/admin\/notifications$/);
+    const changeItem = page.getByTestId("notification-item").filter({ hasText: "درخواست اصلاح خبر" });
+    await expect(changeItem).toHaveCount(1);
+    await expect(changeItem).toContainText(reviewNote);
+    await changeItem.getByRole("button", { name: /علامت‌گذاری اعلان/ }).click();
+    await expect(page.getByTestId("notification-badge")).toHaveCount(0);
+    await expect(changeItem).toHaveAttribute("data-unread", "false");
+    await page.goto(newsUrl);
+    await page.waitForLoadState("networkidle");
     await page.locator("#title").fill(editedTitle);
     await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
     await expect(page).toHaveURL(/\/admin\/news$/);
@@ -278,6 +293,18 @@ test.describe("گردش کاری خبر", () => {
 
     await page.goto("/news");
     await expect(page.getByRole("link", { name: editedTitle }).first()).toBeVisible();
+
+    // ۴ب) اعلان انتشار برای نویسنده؛ فیلتر خوانده‌نشده و «خواندن همه» نشانگر زنگ را خالی می‌کند
+    await page.goto("/admin/notifications?filter=unread");
+    const publishItem = page.getByTestId("notification-item").filter({ hasText: "خبر شما منتشر شد" });
+    await expect(publishItem).toHaveCount(1);
+    await expect(publishItem).toContainText(editedTitle);
+    await expect(page.getByTestId("notification-badge")).toHaveText("۱");
+    await page.getByRole("button", { name: "خواندن همه" }).click();
+    await expect(page.getByTestId("notification-badge")).toHaveCount(0);
+    await expect(page.getByText("اعلان خوانده‌نشده‌ای وجود ندارد")).toBeVisible();
+    await page.goto("/admin/notifications");
+    await expect(page.getByTestId("notification-item")).toHaveCount(2);
 
     // ۵) هر سه رویداد گردش کاری در لاگ ثبت شده‌اند
     await page.goto("/admin/logs");

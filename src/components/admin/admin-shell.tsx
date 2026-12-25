@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu, UserCog, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu, UserCog, X } from "lucide-react";
 import { LogoMark } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { NotificationBell } from "./notification-bell";
 import { breadcrumbLabel, NAV_GROUPS } from "./panel-nav";
 import { cn } from "@/lib/utils/cn";
 
@@ -209,14 +210,7 @@ export function AdminShell({ username, footer, children }: { username: string; f
               </ol>
             </nav>
             <div className="ms-auto flex items-center gap-2">
-              <Link
-                href="/admin/notifications"
-                aria-label="اعلان‌ها"
-                title="اعلان‌ها — این بخش به‌زودی فعال می‌شود"
-                className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-soft transition-colors hover:border-line-strong hover:bg-sunken"
-              >
-                <Bell className="size-5" aria-hidden="true" />
-              </Link>
+              <NotificationBell />
               <ThemeToggle />
               <ProfileMenu username={username} />
             </div>

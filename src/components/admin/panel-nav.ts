@@ -45,7 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/appearance", label: "نمای سایت", icon: Paintbrush, placeholder: true },
       { href: "/admin/users", label: "کاربران و نقش‌ها", icon: Users },
-      { href: "/admin/notifications", label: "اعلان‌ها", icon: Bell, placeholder: true },
+      { href: "/admin/notifications", label: "اعلان‌ها", icon: Bell },
       { href: "/admin/settings", label: "تنظیمات", icon: Settings, placeholder: true },
     ],
   },

@@ -27,6 +27,7 @@ import { isObjectId } from "@/lib/utils/object-id";
 import { normalizePersian } from "@/lib/utils/persian";
 import { isDuplicateKeyError } from "@/lib/db/errors";
 import { isReviewDecision, nextStatusForReview } from "@/lib/news/workflow";
+import { notifyNewsReviewed, notifyNewsSubmitted } from "@/services/notifications.service";
 
 type ExistingNews = {
   _id: Types.ObjectId;
@@ -395,6 +396,12 @@ export async function submitNewsForReviewAction(id: string): Promise<ActionResul
         return updated;
       },
     });
+    await notifyNewsSubmitted({
+      actorId: admin.id,
+      actorUsername: admin.username,
+      newsId: id,
+      title: existing.title,
+    });
     revalidatePath("/admin/news");
     revalidatePath("/admin/dashboard");
     revalidatePath("/admin/logs");
@@ -469,7 +476,17 @@ export async function reviewNewsAction(
         return updated;
       },
     });
+    await notifyNewsReviewed({
+      actorId: admin.id,
+      actorUsername: admin.username,
+      newsId: id,
+      title: existing.title,
+      authorId: existing.authorId.toString(),
+      decision,
+      note: reviewNote || undefined,
+    });
     revalidatePublic(existing.slug);
+    revalidatePath("/admin/notifications");
     return { ok: true, data: { id, status: nextStatus }, message: "بررسی خبر ثبت شد." };
   });
 }

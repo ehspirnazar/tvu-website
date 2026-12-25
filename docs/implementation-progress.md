@@ -5,7 +5,7 @@
 ## وضعیت لحظه‌ای
 
 - **تاریخ:** ۲۰۲۶‑۱۲‑۲۵
-- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a و 5b ✅ تکمیل. فاز بعد: 5c (CRUD اطلاعیه‌ها/رویدادها)، سپس دسته‌های آموزشی/لینک‌های سریع، مدیا، نمای سایت، Tiptap.
+- **فاز فعلی:** Phase 5 (CMS کامل) — در حال انجام؛ 5a، 5b و 5c ✅ تکمیل. فاز بعد: 5d (دسته‌های آموزشی/لینک‌های سریع + تجمیع عمومی)، سپس مدیا، نمای سایت، Tiptap.
 - **شاخه:** `main`
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
@@ -13,6 +13,7 @@
 - **checkpoint Phase 4b:** `33bd4eb`
 - **checkpoint Phase 5a:** `c94eb163856c51bdb8c13dd3189b7d406bf74071`
 - **checkpoint Phase 5b:** `93d65680f972784b128feae8f016b51c9db41adf`
+- **checkpoint Phase 5c:** `7ae41eeb0c54c39e07216e43e8f5bf50b63c41dc`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -104,10 +105,26 @@
 
 **راستی‌آزمایی 5b:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۰ فایل / ۸۵ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۳۸ تست**، ۴۹.۸ ثانیه).
 
+### Phase 5c — CRUD اطلاعیه‌ها و رویدادها ✅ تکمیل و راستی‌آزمایی‌شده
+
+- `src/lib/content/kinds.ts` — تعریف مشترک `announcements`/`events` (بخش مجوز `ANNOUNCEMENTS`/`EVENTS`، entityType اکشن/لاگ، برچسب فارسی و مسیر مدیریت).
+- `src/lib/validations/content.ts` — `announcementSchema` (اولویت از `ANNOUNCEMENT_PRIORITIES`، سنجاق، انقضای اختیاری معتبر، وضعیت DRAFT/PUBLISHED، تصویر امن شامل `/api/media/…`) و `eventSchema` (شروع الزامی، پایان اختیاری و بعد از شروع، مکان اختیاری).
+- `src/services/admin-content.service.ts` — سرویس مشترک لیست/جزئیات با تبدیل صریح مدل؛ جست‌وجو با `escapeRegExp`، فیلتر وضعیت، صفحه‌بندی ۱۰تایی، lookup نام کاربران ایجاد/ویرایش/بررسی.
+- `src/lib/actions/content.actions.ts` — `createEntryAction`/`updateEntryAction`/`deleteEntryAction` (حذف نرم) + `submitEntryForReviewAction`/`reviewEntryAction` با همان الگوی guard/Audit/اعلان خبر: کنترل مجوز با `canCreateContent`/`canEditContent`/`canDeleteContent`/`canReviewContent`/`canPublishContent`، جلوگیری از انتشار مستقیم توسط AUTHOR، یادداشت اجباری (≥۳ کاراکتر) برای رد/درخواست اصلاح، snapshot سبک با hash محتوا در Audit.
+- `src/components/admin/content-workflow-panel.tsx` — جایگزین `news-workflow-panel.tsx` و پشتیبان هر سه بخش خبر/اطلاعیه/رویداد (وضعیت `data-testid="news-status"` برای خبر و `content-status` برای اطلاعیه/رویداد).
+- `src/components/admin/announcement-form.tsx` + `event-form.tsx` — فرم‌های react-hook-form + zod؛ تبدیل زمان ISO↔محلی در effect سمت کلاینت برای جلوگیری از ناسازگاری SSR/هیدریشن و درست بودن منطقه زمانی کاربر.
+- صفحات مدیریت: `/admin/announcements` (فهرست، جست‌وجو، فیلتر وضعیت، صفحه‌بندی، اولویت/سنجاق/انقضا)، `/admin/announcements/new`، `/admin/announcements/[id]`، و معادل‌های `/admin/events*` (شروع/پایان/مکان، تاریخ جلالی). `panel-nav.ts` از placeholder خارج شد.
+- اعلان‌ها: انواع جدید `ANNOUNCEMENT_SUBMITTED/PUBLISHED/REJECTED` و `EVENT_SUBMITTED/PUBLISHED/REJECTED` در enum/برچسب‌ها؛ سرویس اعلان تعمیم یافت (`notifyContentSubmitted`/`notifyContentReviewed`) و wrappers خبر حفظ شدند؛ emit پس از submit/review با کارکرد best-effort.
+- `src/lib/utils/datetime.ts` — `toLocalInput`/`localInputToIso`.
+- تست‌ها: `tests/unit/content.test.ts` (۱۲ تست: اسکیماها، datetime، kind) → مجموع ۹۷ تست؛ ۲ تست E2E جدید: گردش کاری اطلاعیه (نویسنده→ویرایشگر، اعلان‌ها، لاگ) و چرخه رویداد (ایجاد/جست‌وجو/ویرایش/حذف نرم/لاگ).
+
+**راستی‌آزمایی 5c:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۱ فایل / ۹۷ تست) · `npm run build` ✅ · `npm run test:e2e` ✅ (**۴۰ تست**، ۵۲٫۶ ثانیه).
+
+**محدودیت‌ها:** صفحات عمومی `/announcements` و `/events` هنوز ساخته نشده‌اند (در گام تجمیع عمومی فاز 5d بررسی می‌شود)؛ فرم‌های اطلاعیه/رویداد فعلاً متن ساده (`contentFormat: "plain"`) ذخیره می‌کنند تا Tiptap در 5g؛ `expiresAt` در سمت عمومی اعمال نمی‌شود چون هنوز صفحه عمومی وجود ندارد.
+
 ### باقی‌مانده فاز ۵
 
-- **5c:** CRUD کامل اطلاعیه‌ها و رویدادها (+ صفحات عمومی؟)
-- **5d:** دسته‌های آموزشی + لینک‌های سریع (ترتیب/فعال‌سازی/تجمیع عمومی به‌جای `src/content/fields.ts` و `src/content/site.ts`)
+- **5d:** دسته‌های آموزشی + لینک‌های سریع (ترتیب/فعال‌سازی/تجمیع عمومی به‌جای `src/content/fields.ts` و `src/content/site.ts`) + صفحات عمومی اطلاعیه‌ها/رویدادها (در صورت نیاز)
 - **5e:** کتابخانه مدیا (آداپتور موجود؛ لیست/جستجو/فیلتر/پیش‌نمایش/متادیتا/کاربرد؛ محافظ حذف مدیای در حال استفاده)
 - **5f:** نمای سایت فقط SUPER_ADMIN (لوگو/هیرو/تصویر پیش‌فرض/فوتر/پالت‌ها؛ validation؛ بدون تزریق HTML/JS/CSS)
 - **5g:** ویرایشگر Tiptap (نصب شود) + sanitize XSS + سازگار SSR + اتصال به محتوای خبر/اطلاعیه
@@ -147,3 +164,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | checkpoint Phase 4b → commit `33bd4eb` | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5a: پنل گردش کاری خبر + یادداشت اجباری بررسی + تست E2E؛ typecheck/lint/۸۵ unit/build/۳۸ E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 5b: اعلان‌ها (سرویس/اکشن/صفحه/زنگ polling) + emit از گردش خبر + تست E2E؛ typecheck/lint/۸۵ unit/build/۳۸ E2E | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | Phase 5c: CRUD اطلاعیه‌ها/رویدادها + گردش کاری و اعلان مشترک + تست‌ها؛ typecheck/lint/۹۷ unit/build/۴۰ E2E | ✅ |

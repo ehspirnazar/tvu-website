@@ -133,6 +133,35 @@
 
 **راستی‌آزمایی 5b:** typecheck ✅ · lint ✅ · `npm test` ✅ (۸۵ تست) · build ✅ · `npm run test:e2e` ✅ (۳۸ تست، ۴۹.۸ ثانیه). checkpoint: `5b` (هش در progress doc ثبت می‌شود).
 
+## Phase 5c — CRUD اطلاعیه‌ها و رویدادها (✅ پیاده‌سازی و راستی‌آزمایی‌شده)
+
+فایل‌های جدید:
+- `src/lib/content/kinds.ts` — `ContentKind = "announcements" | "events"` با متادیتای بخش/entityType/برچسب/مسیر.
+- `src/lib/validations/content.ts` — `announcementSchema`/`eventSchema`.
+- `src/services/admin-content.service.ts` — `listAdminEntries`/`getAdminEntryById` مشترک (با cast صریح مدل‌ها).
+- `src/lib/actions/content.actions.ts` — CRUD + submit/review با `runAuditedWrite`، guard مجوزها و snapshot hash محتوا.
+- `src/components/admin/content-workflow-panel.tsx` — پنل گردش کاری مشترک سه بخش (جایگزین `news-workflow-panel.tsx`؛ در صفحه خبر هنوز `data-testid="news-status"` و در بقیه `content-status`).
+- `src/components/admin/announcement-form.tsx` + `event-form.tsx` + `delete-entry-button.tsx` + `content-status.ts`.
+- `src/app/admin/(panel)/announcements/{page,new/page,[id]/page}.tsx` و `src/app/admin/(panel)/events/{page,new/page,[id]/page}.tsx`.
+- `src/lib/utils/datetime.ts`.
+- `tests/unit/content.test.ts`.
+
+فایل‌های ویرایش‌شده:
+- `src/models/enums.ts` + `src/components/admin/notification-meta.ts` — انواع اعلان اطلاعیه/رویداد.
+- `src/services/notifications.service.ts` — `notifyContentSubmitted`/`notifyContentReviewed` (خبر/اطلاعیه/رویداد؛ wrappers خبر حفظ شد).
+- `src/lib/actions/content.actions.ts` — emit اعلان بعد از submit/review + `revalidatePath("/admin/notifications")`.
+- `src/components/admin/panel-nav.ts` — announcements/events از placeholder خارج شدند.
+- `src/app/admin/(panel)/news/[id]/page.tsx` — استفاده از `ContentWorkflowPanel`.
+- `tests/e2e/admin.spec.ts` — describe «اطلاعیه‌ها و رویدادها» (۲ تست).
+
+**راستی‌آزمایی 5c:** typecheck ✅ · lint ✅ · `npm test` ✅ (۱۱ فایل / ۹۷ تست) · build ✅ · `npm run test:e2e` ✅ (۴۰ تست، ۵۲٫۶ ثانیه). checkpoint: `7ae41eeb0c54c39e07216e43e8f5bf50b63c41dc`.
+
+**نکات/محدودیت‌ها:**
+- تبدیل datetime-local در فرم‌ها داخل `useEffect` انجام می‌شود تا مقادیر ISO سرور با منطقه زمانی مرورگر ناسازگار نباشند (در E2E مقدار پیش‌پرشده تاریخ‌ها بررسی می‌شود).
+- صفحات عمومی اطلاعیه/رویداد هنوز نیستند؛ `expiresAt` در سمت عمومی اعمال نشده چون صفحه عمومی وجود ندارد.
+- `contentFormat` فعلاً `"plain"` است تا Tiptap در 5g.
+- E2E اعلان‌ها در تست اطلاعیه بر اساس متن/عنوان آیتم بررسی می‌شود، نه شمارش دقیق نشانگر (چون تست گردش خبر اعلان‌های خوانده‌نشده باقی می‌گذارد).
+
 ## تصمیم‌های معماری (برای بازبینی)
 
 1. **خروج از حساب** فقط در فوتر سایدبار/کشو ماند (نه در منوی حساب) تا نام دسترس‌پذیر «خروج از حساب» همیشه visible باشد (E2E بدون باز کردن منو روی آن کلیک می‌کند). اگر DeepSeek می‌خواهد خروج را در منوی حساب ببرد، باید `admin.spec.ts` را هم تغییر دهد (باز کردن منو قبل از کلیک).

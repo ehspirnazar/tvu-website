@@ -102,7 +102,7 @@
 
 ## commit checkpoint Phase 4b
 
-- هش: (در commit بعدی ثبت می‌شود)
+- هش: `33bd4eb` (۱۴ فایل؛ کد + تست + docs — ۸۸۷ خط افزوده)
 
 ## تصمیم‌های معماری (برای بازبینی)
 
@@ -113,7 +113,7 @@
 
 ## اقدامات بعدی پیشنهادی (به ترتیب)
 
-1. **Phase 4b تکمیل است** — checkpoint آن باید commit و هش آن در این سند ثبت شود (اگر هنوز انجام نشده).
+1. **Phase 4b تکمیل و commit است** — checkpoint `33bd4eb`؛ همه راستی‌آزمایی‌ها سبز (typecheck/lint/۸۵ unit/۳۷ E2E/build).
 2. Phase 5: گردش خبر `DRAFT → PENDING_REVIEW → PUBLISHED/REJECTED` + CRUD اطلاعیه‌ها/رویدادها + دسته‌های آموزشی/لینک‌های سریع + کتابخانه مدیا + نمای سایت (فقط SUPER_ADMIN) + Tiptap + sanitize + اعلان‌ها. الگوی guard اکشن‌ها (news.actions) را برای ماژول‌های جدید تکرار کنید.
 3. Phase 6: demo mode (fixtures قطعی، read-only، مسدودسازی mutationها، بیلد بدون `MONGODB_URI`).
 4. Phase 7: QA نهایی + مستندسازی صادقانه immutability اپلیکیشنی + README فارسی + استقرار.

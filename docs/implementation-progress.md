@@ -10,7 +10,7 @@
 - **checkpoint فازهای ۱–۲:** `b542e43995a88b6bd3d1cbcb787fb45dbbd79ec9`
 - **checkpoint فاز ۳:** `332b1ed93092785bb4c4002bdc9e8f33ac96d722`
 - **checkpoint Phase 4a:** `90ee3da973f9c41c96751db4a0bf36a85e9bada6`
-- **checkpoint Phase 4b:** (هش واقعی در commit بعدی ثبت می‌شود)
+- **checkpoint Phase 4b:** `33bd4eb`
 
 ## فاز ۱ — زیرساخت دیتابیس و احراز هویت ✅ تکمیل و راستی‌آزمایی‌شده
 
@@ -114,4 +114,4 @@
 | ۲۰۲۶‑۱۲‑۲۵ | checkpoint Phase 4a → commit `90ee3da` | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | Phase 4b: پیاده‌سازی ماژول مدیریت کاربران (اسکیما/سرویس/اکشن‌ها/فرم/۳ صفحه) + تست‌های unit و E2E | ✅ |
 | ۲۰۲۶‑۱۲‑۲۵ | typecheck + lint + `npm test` (۸۵) + `build` + `test:e2e` (۳۷ تست، ۴۰.۱ ثانیه) پس از Phase 4b | ✅ همه سبز |
-| ۲۰۲۶‑۱۲‑۲۵ | checkpoint Phase 4b → commit (هش واقعی در commit بعدی ثبت می‌شود) | ✅ |
+| ۲۰۲۶‑۱۲‑۲۵ | checkpoint Phase 4b → commit `33bd4eb` | ✅ |

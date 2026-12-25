@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowUpLeft } from "lucide-react";
-import { NAV_LINKS, SERVICES, SITE } from "@/content/site";
+import { NAV_LINKS, SITE } from "@/content/site";
+import { staticPublicServices, type PublicServiceLink } from "@/lib/content/public-types";
 import { jalaliYear } from "@/lib/utils/persian";
 import { Logo } from "./logo";
 
-export function SiteFooter() {
+export function SiteFooter({ services = staticPublicServices() }: { services?: PublicServiceLink[] }) {
   return (
     <footer className="mt-28 border-t border-line bg-surface">
       <div className="container-page grid gap-12 py-16 md:grid-cols-12">
@@ -46,12 +47,12 @@ export function SiteFooter() {
         <nav aria-label="خدمات" className="md:col-span-4">
           <h2 className="type-eyebrow mb-5">دسترسی به خدمات</h2>
           <ul className="space-y-3 text-sm">
-            {SERVICES.map((s) => (
+            {services.map((s) => (
               <li key={s.id}>
                 <a
                   href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target={s.openInNewTab ? "_blank" : undefined}
+                  rel={s.openInNewTab ? "noopener noreferrer" : undefined}
                   className="group flex items-baseline justify-between gap-3 text-soft transition-colors hover:text-teal"
                 >
                   <span>{s.title}</span>

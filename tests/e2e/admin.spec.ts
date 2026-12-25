@@ -444,6 +444,224 @@ test.describe("اطلاعیه‌ها و رویدادها", () => {
   });
 });
 
+test.describe("حوزه‌های آموزشی و لینک‌های سریع", () => {
+  test("مدیریت حوزه آموزشی: ایجاد، نمایش عمومی، ویرایش، تغییر وضعیت، حذف و ثبت لاگ", async ({ page }) => {
+    const stamp = Date.now();
+    const slug = `e2e-cat-${stamp}`;
+    const title = `حوزه آزمایشی ${stamp}`;
+    const editedTitle = `حوزه آزمایشی ویرایش‌شده ${stamp}`;
+
+    await loginAsAdmin(page);
+    await page.goto("/admin/categories/new");
+    await page.waitForLoadState("networkidle");
+
+    // اعتبارسنجی کلاینت
+    await page.getByRole("button", { name: "ایجاد حوزه آموزشی" }).click();
+    await expect(page.getByText("عنوان باید دست‌کم ۳ کاراکتر باشد.")).toBeVisible();
+
+    await page.locator("#title").fill(title);
+    await page.locator("#slug").fill(slug);
+    await page.locator("#summary").fill("خلاصه آزمایشی حوزه برای آزمون خودکار مدیریت محتوا.");
+    await page
+      .locator("#description")
+      .fill("توضیحات کامل آزمایشی حوزه آموزشی برای آزمون خودکار مدیریت محتوا و اعتبارسنجی.");
+    await page.locator("#skills").fill("شبکه\nبرنامه‌نویسی");
+    await page.locator("#icon").selectOption("cpu");
+    await page.locator("#order").fill("77");
+    await page.getByRole("button", { name: "ایجاد حوزه آموزشی" }).click();
+    await expect(page).toHaveURL(/\/admin\/categories$/);
+    await expect(page.locator("tbody tr").filter({ hasText: title })).toContainText(`/fields/${slug}`);
+
+    // شناسه تکراری سمت سرور رد می‌شود
+    await page.goto("/admin/categories/new");
+    await page.waitForLoadState("networkidle");
+    await page.locator("#title").fill(`${title} تکراری`);
+    await page.locator("#slug").fill(slug);
+    await page.locator("#summary").fill("خلاصه آزمایشی حوزه برای آزمون خودکار مدیریت محتوا.");
+    await page
+      .locator("#description")
+      .fill("توضیحات کامل آزمایشی حوزه آموزشی برای آزمون خودکار مدیریت محتوا و اعتبارسنجی.");
+    await page.getByRole("button", { name: "ایجاد حوزه آموزشی" }).click();
+    await expect(page.getByText("این شناسه قبلاً استفاده شده است.")).toBeVisible();
+
+    // نمایش در صفحه اصلی و صفحه اختصاصی حوزه
+    await page.goto("/");
+    await expect(page.locator("#fields").getByRole("link", { name: new RegExp(title) })).toBeVisible();
+    await page.goto(`/fields/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    const skills = page.locator("section[aria-labelledby='field-skills-title'] li");
+    await expect(skills).toHaveCount(2);
+    await expect(skills.filter({ hasText: "شبکه" })).toHaveCount(1);
+    await expect(skills.filter({ hasText: "برنامه‌نویسی" })).toHaveCount(1);
+
+    // ویرایش با مقادیر پیش‌پرشده
+    await page.goto("/admin/categories");
+    await page.getByRole("link", { name: title }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("#title")).toHaveValue(title);
+    await expect(page.locator("#slug")).toHaveValue(slug);
+    await expect(page.locator("#skills")).toHaveValue("شبکه\nبرنامه‌نویسی");
+    await expect(page.locator("#order")).toHaveValue("77");
+    await page.locator("#title").fill(editedTitle);
+    await page.locator("#order").fill("12");
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/categories$/);
+    await expect(page.locator("tbody tr").filter({ hasText: editedTitle })).toBeVisible();
+
+    // غیرفعال‌سازی: از سایت عمومی حذف می‌شود و صفحه اختصاصی ۴۰۴ می‌دهد
+    const row = page.locator("tbody tr").filter({ hasText: editedTitle });
+    await row.getByRole("switch", { name: `غیرفعال‌سازی حوزه آموزشی «${editedTitle}»` }).click();
+    await expect(
+      page.getByRole("switch", { name: `فعال‌سازی حوزه آموزشی «${editedTitle}»` }),
+    ).toHaveAttribute("aria-checked", "false");
+    const hidden = await page.goto(`/fields/${slug}`);
+    expect(hidden?.status()).toBe(404);
+
+    // فعال‌سازی مجدد
+    await page.goto("/admin/categories");
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: editedTitle })
+      .getByRole("switch", { name: `فعال‌سازی حوزه آموزشی «${editedTitle}»` })
+      .click();
+    await expect(
+      page.getByRole("switch", { name: `غیرفعال‌سازی حوزه آموزشی «${editedTitle}»` }),
+    ).toHaveAttribute("aria-checked", "true");
+
+    // حذف از فهرست
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: editedTitle })
+      .getByRole("button", { name: `حذف حوزه آموزشی «${editedTitle}»` })
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page.locator("tbody tr").filter({ hasText: editedTitle })).toHaveCount(0);
+    const afterDelete = await page.goto(`/fields/${slug}`);
+    expect(afterDelete?.status()).toBe(404);
+
+    // ثبت ایجاد/ویرایش/تغییر وضعیت/حذف در گزارش فعالیت‌ها
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    await expect(rows.filter({ hasText: `ایجاد حوزه آموزشی «${title}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `ویرایش حوزه آموزشی «${editedTitle}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `تغییر وضعیت حوزه آموزشی «${editedTitle}» به غیرفعال` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `تغییر وضعیت حوزه آموزشی «${editedTitle}» به فعال` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `حذف حوزه آموزشی «${editedTitle}»` })).toHaveCount(1);
+  });
+
+  test("مدیریت لینک سریع: ایجاد با استخراج دامنه، نمایش عمومی، ویرایش، تغییر وضعیت، حذف و ثبت لاگ", async ({ page }) => {
+    const stamp = Date.now();
+    const title = `لینک آزمایشی ${stamp}`;
+    const editedTitle = `لینک آزمایشی ویرایش‌شده ${stamp}`;
+    const host = `e2e-link-${stamp}.example.com`;
+    const href = `https://${host}/start`;
+    const editedHost = `e2e-link-${stamp}-edited.example.com`;
+    const editedHref = `https://${editedHost}/next`;
+
+    await loginAsAdmin(page);
+    await page.goto("/admin/quick-links/new");
+    await page.waitForLoadState("networkidle");
+
+    // اعتبارسنجی کلاینت
+    await page.getByRole("button", { name: "ایجاد لینک سریع" }).click();
+    await expect(page.getByText("عنوان باید دست‌کم ۳ کاراکتر باشد.")).toBeVisible();
+    await expect(page.getByText("نشانی لینک را وارد کنید.")).toBeVisible();
+
+    await page.locator("#title").fill(title);
+    await page.locator("#href").fill("ftp://example.com/file");
+    await page.getByRole("button", { name: "ایجاد لینک سریع" }).click();
+    await expect(page.getByText("نشانی لینک باید با http:// یا https:// شروع شود و معتبر باشد.")).toBeVisible();
+
+    await page.locator("#href").fill(href);
+    await page.locator("#description").fill("توضیح آزمایشی برای لینک سریع آزمون خودکار.");
+    await page.locator("#icon").selectOption("video");
+    await page.locator("#order").fill("88");
+    await page.getByRole("button", { name: "ایجاد لینک سریع" }).click();
+    await expect(page).toHaveURL(/\/admin\/quick-links$/);
+    const row = page.locator("tbody tr").filter({ hasText: title });
+    await expect(row).toContainText(host);
+    await expect(row).toContainText(href);
+
+    // نمایش در بخش خدمات صفحه اصلی با target/rel ایمن
+    await page.goto("/");
+    const publicLink = page.locator(`#services a[href="${href}"]`);
+    await expect(publicLink).toHaveCount(1);
+    await expect(publicLink).toHaveAttribute("target", "_blank");
+    await expect(publicLink).toHaveAttribute("rel", /noopener/);
+
+    // ویرایش: دامنه از نشانی جدید استخراج می‌شود
+    await page.goto("/admin/quick-links");
+    await page.getByRole("link", { name: title }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("#title")).toHaveValue(title);
+    await expect(page.locator("#href")).toHaveValue(href);
+    await expect(page.locator("#order")).toHaveValue("88");
+    await page.locator("#title").fill(editedTitle);
+    await page.locator("#href").fill(editedHref);
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page).toHaveURL(/\/admin\/quick-links$/);
+    const editedRow = page.locator("tbody tr").filter({ hasText: editedTitle });
+    await expect(editedRow).toContainText(editedHost);
+
+    await page.goto("/");
+    await expect(page.locator(`#services a[href="${editedHref}"]`)).toHaveCount(1);
+    await expect(page.locator(`#services a[href="${href}"]`)).toHaveCount(0);
+
+    // غیرفعال‌سازی: از سایت عمومی حذف می‌شود
+    await page.goto("/admin/quick-links");
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: editedTitle })
+      .getByRole("switch", { name: `غیرفعال‌سازی لینک سریع «${editedTitle}»` })
+      .click();
+    await expect(
+      page.getByRole("switch", { name: `فعال‌سازی لینک سریع «${editedTitle}»` }),
+    ).toHaveAttribute("aria-checked", "false");
+    await page.goto("/");
+    await expect(page.locator(`#services a[href="${editedHref}"]`)).toHaveCount(0);
+
+    // فعال‌سازی مجدد
+    await page.goto("/admin/quick-links");
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: editedTitle })
+      .getByRole("switch", { name: `فعال‌سازی لینک سریع «${editedTitle}»` })
+      .click();
+    await expect(
+      page.getByRole("switch", { name: `غیرفعال‌سازی لینک سریع «${editedTitle}»` }),
+    ).toHaveAttribute("aria-checked", "true");
+
+    // حذف از فهرست
+    await page
+      .locator("tbody tr")
+      .filter({ hasText: editedTitle })
+      .getByRole("button", { name: `حذف لینک سریع «${editedTitle}»` })
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page.locator("tbody tr").filter({ hasText: editedTitle })).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.locator(`#services a[href="${editedHref}"]`)).toHaveCount(0);
+
+    // ثبت ایجاد/ویرایش/تغییر وضعیت/حذف در گزارش فعالیت‌ها
+    await page.goto("/admin/logs");
+    const rows = page.locator("tbody tr");
+    await expect(rows.filter({ hasText: `ایجاد لینک سریع «${title}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `ویرایش لینک سریع «${editedTitle}»` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `تغییر وضعیت لینک سریع «${editedTitle}» به غیرفعال` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `تغییر وضعیت لینک سریع «${editedTitle}» به فعال` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `حذف لینک سریع «${editedTitle}»` })).toHaveCount(1);
+  });
+
+  test("مدیر بدون مجوز به حوزه‌های آموزشی و لینک‌های سریع دسترسی ندارد", async ({ page }) => {
+    await login(page, "e2e-plainadmin", "Plain-Admin-Test-1");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/admin/categories");
+    await expect(page.getByRole("alert").filter({ hasText: "اجازه مدیریت حوزه‌های آموزشی را ندارید" })).toBeVisible();
+    await page.goto("/admin/quick-links");
+    await expect(page.getByRole("alert").filter({ hasText: "اجازه مدیریت لینک‌های سریع را ندارید" })).toBeVisible();
+  });
+});
+
 test.describe("پروفایل مدیر", () => {
   test("اعتبارسنجی، رمز فعلی اشتباه، تکراری نبودن و تغییر رمز با ابطال نشست", async ({ page, browser }) => {
     test.skip(!ADMIN.password, "ADMIN_PASSWORD تنظیم نشده است");

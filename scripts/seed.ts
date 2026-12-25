@@ -11,7 +11,9 @@ import { ensureScriptIndexes } from "./lib/indexes";
 import { ensurePrimarySuperAdmin } from "./lib/bootstrap-admin";
 import { ensureSiteSettings } from "./lib/site-settings";
 import { beginScriptAudit, commitScriptAudit, failScriptAudit } from "./lib/audit";
-import { News, NewsCategory } from "../src/models";
+import { EducationCategory, News, NewsCategory, QuickLink } from "../src/models";
+import { FIELDS } from "../src/content/fields";
+import { SERVICES } from "../src/content/site";
 import { getAppMode, EnvError } from "../src/lib/env";
 
 const NOTE = "این خبر نمونه برای نمایش اولیه پروژه است و از منبع رسمی دانشگاه نیست؛ از پنل مدیریت آن را ویرایش یا حذف کنید.";
@@ -150,6 +152,51 @@ async function main(): Promise<void> {
       categoryIds.set(c.slug, row._id);
     }
     console.log(`✔ ${categories.length} دسته‌بندی آماده است.`);
+
+    let fieldsCreated = 0;
+    for (const [i, f] of FIELDS.entries()) {
+      const res = await EducationCategory.updateOne(
+        { slug: f.slug },
+        {
+          $setOnInsert: {
+            title: f.title,
+            slug: f.slug,
+            summary: f.summary,
+            description: f.description,
+            skills: f.skills,
+            icon: f.icon,
+            image: null,
+            order: (i + 1) * 10,
+            isActive: true,
+          },
+        },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+      if (res.upsertedCount > 0) fieldsCreated++;
+    }
+    console.log(`✔ ${fieldsCreated} sample education categories created (${FIELDS.length - fieldsCreated} already existed).`);
+
+    let linksCreated = 0;
+    for (const [i, s] of SERVICES.entries()) {
+      const res = await QuickLink.updateOne(
+        { href: s.href },
+        {
+          $setOnInsert: {
+            title: s.title,
+            description: s.description,
+            href: s.href,
+            host: s.host,
+            icon: s.icon,
+            order: (i + 1) * 10,
+            isActive: true,
+            openInNewTab: true,
+          },
+        },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+      if (res.upsertedCount > 0) linksCreated++;
+    }
+    console.log(`✔ ${linksCreated} sample quick links created (${SERVICES.length - linksCreated} already existed).`);
 
     let created = 0;
     for (const n of news) {

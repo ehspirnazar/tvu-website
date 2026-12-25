@@ -1,6 +1,8 @@
 import { loadEnvConfig } from "@next/env";
 import mongoose, { type Types } from "mongoose";
-import { AdminUser, News, NewsCategory, Notification, SiteSettings } from "../../src/models";
+import { AdminUser, EducationCategory, News, NewsCategory, Notification, QuickLink, SiteSettings } from "../../src/models";
+import { FIELDS } from "../../src/content/fields";
+import { SERVICES } from "../../src/content/site";
 import { hashPassword } from "../../src/lib/auth/password-core";
 import { passwordRule } from "../../src/lib/validations/common";
 import { emailRule, usernameRule } from "../../src/lib/validations/profile";
@@ -23,10 +25,18 @@ export default async function globalSetup(): Promise<void> {
   await mongoose.connect(E2E_URI, { bufferCommands: false, serverSelectionTimeoutMS: 5_000 });
   try {
     // فقط ایندکس‌ها ساخته می‌شوند؛ پاک‌سازی هدفمند فقط حساب‌های تستی با پیشوند مشخص را پوشش می‌دهد.
-    await Promise.all([AdminUser.createIndexes(), NewsCategory.createIndexes(), SiteSettings.createIndexes()]);
+    await Promise.all([
+      AdminUser.createIndexes(),
+      EducationCategory.createIndexes(),
+      NewsCategory.createIndexes(),
+      QuickLink.createIndexes(),
+      SiteSettings.createIndexes(),
+    ]);
 
-    // پاک‌سازی هدفمند حساب‌های ساخته‌شده توسط آزمون‌های ماژول کاربران تا یکتایی نام/ایمیل در اجراهای بعدی تداخل نکند.
+    // پاک‌سازی هدفمند حساب‌ها/محتواهای ساخته‌شده توسط آزمون‌ها تا در اجراهای بعدی تداخل نکنند.
     await AdminUser.deleteMany({ username: { $regex: /^e2e-user-/ } });
+    await EducationCategory.deleteMany({ slug: /^e2e-/ });
+    await QuickLink.deleteMany({ href: { $regex: /\/e2e-link-/ } });
 
     const passwordHash = await hashPassword(password);
     const superAdmin = await AdminUser.findOne({ role: "SUPER_ADMIN" }).select("_id").lean<{ _id: Types.ObjectId } | null>();
@@ -153,6 +163,45 @@ export default async function globalSetup(): Promise<void> {
       { $setOnInsert: { _id: "site", siteName: "دانشگاه ملی مهارت", primaryPalette: "blueprint" } },
       { upsert: true },
     );
+
+    // داده نمونه حوزه‌های آموزشی و لینک‌های سریع برای آزمون‌های عمومی و مدیریتی (فقط افزودن در صورت نبود).
+    for (const [i, f] of FIELDS.entries()) {
+      await EducationCategory.updateOne(
+        { slug: f.slug },
+        {
+          $setOnInsert: {
+            title: f.title,
+            slug: f.slug,
+            summary: f.summary,
+            description: f.description,
+            skills: f.skills,
+            icon: f.icon,
+            image: null,
+            order: (i + 1) * 10,
+            isActive: true,
+          },
+        },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+    }
+    for (const [i, s] of SERVICES.entries()) {
+      await QuickLink.updateOne(
+        { href: s.href },
+        {
+          $setOnInsert: {
+            title: s.title,
+            description: s.description,
+            href: s.href,
+            host: s.host,
+            icon: s.icon,
+            order: (i + 1) * 10,
+            isActive: true,
+            openInNewTab: true,
+          },
+        },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+    }
 
     // داده نمونه مستقل برای آزمون‌های عمومی (فقط در دیتابیس E2E با پسوند _test).
     const [adminDoc, educationCategory] = await Promise.all([

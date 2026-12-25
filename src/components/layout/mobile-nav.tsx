@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ExternalLink, Menu, Search, X } from "lucide-react";
-import { SERVICES } from "@/content/site";
+import type { PublicServiceLink } from "@/lib/content/public-types";
 import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 import { Logo } from "./logo";
 import { ServiceIcon } from "./service-icon";
 
 /** منوی موبایل: صفحه‌ی تمام‌قد مستقل (نه نسخه کوچک‌شده‌ی منوی دسکتاپ). */
-export function MobileNav() {
+export function MobileNav({ services }: { services: PublicServiceLink[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -119,12 +119,12 @@ export function MobileNav() {
                 سامانه‌های دانشگاه
               </h2>
               <ul className="grid gap-2">
-                {SERVICES.map((s) => (
+                {services.map((s) => (
                   <li key={s.id}>
                     <a
                       href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      target={s.openInNewTab ? "_blank" : undefined}
+                      rel={s.openInNewTab ? "noopener noreferrer" : undefined}
                       className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-line-strong hover:bg-sunken"
                     >
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-soft text-teal">

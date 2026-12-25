@@ -35,8 +35,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "سازمان‌دهی",
     items: [
-      { href: "/admin/categories", label: "دسته‌های آموزشی", icon: GraduationCap, placeholder: true },
-      { href: "/admin/quick-links", label: "لینک‌های سریع", icon: Link2, placeholder: true },
+      { href: "/admin/categories", label: "دسته‌های آموزشی", icon: GraduationCap },
+      { href: "/admin/quick-links", label: "لینک‌های سریع", icon: Link2 },
       { href: "/admin/media", label: "کتابخانه رسانه", icon: Images, placeholder: true },
     ],
   },

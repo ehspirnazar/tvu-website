@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ExternalLink, LayoutGrid } from "lucide-react";
-import { SERVICES } from "@/content/site";
+import type { PublicServiceLink } from "@/lib/content/public-types";
 import { ServiceIcon } from "./service-icon";
 
-export function SystemsMenu() {
+export function SystemsMenu({ services }: { services: PublicServiceLink[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -50,12 +50,12 @@ export function SystemsMenu() {
         >
           <p className="px-2.5 pb-2 pt-1.5 text-xs font-bold text-soft">سامانه‌های دانشگاه</p>
           <ul>
-            {SERVICES.map((s) => (
+            {services.map((s) => (
               <li key={s.id}>
                 <a
                   href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target={s.openInNewTab ? "_blank" : undefined}
+                  rel={s.openInNewTab ? "noopener noreferrer" : undefined}
                   onClick={() => setOpen(false)}
                   className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-sunken"
                 >

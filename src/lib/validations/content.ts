@@ -2,7 +2,7 @@ import { z } from "zod";
 import { SLUG_REGEX } from "@/lib/utils/slug";
 import { ANNOUNCEMENT_PRIORITIES } from "@/models/enums";
 
-const imageRule = z
+export const imageRule = z
   .string()
   .trim()
   .max(500, "نشانی تصویر بیش از حد طولانی است.")

@@ -1,12 +1,13 @@
 import { ArrowUpLeft, Search } from "lucide-react";
 import { SITE } from "@/content/site";
+import { staticPublicServices, type PublicServiceLink } from "@/lib/content/public-types";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { SystemsMenu } from "./systems-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileNav } from "./mobile-nav";
 
-export function SiteHeader() {
+export function SiteHeader({ services = staticPublicServices() }: { services?: PublicServiceLink[] }) {
   return (
     <header className="sticky top-0 z-40">
       <div className="on-dark hidden border-b border-console-fg/10 bg-console text-console-fg md:block">
@@ -55,13 +56,13 @@ export function SiteHeader() {
                 <Search className="size-4" aria-hidden="true" />
               </button>
             </form>
-            <SystemsMenu />
+            <SystemsMenu services={services} />
             <ThemeToggle />
           </div>
 
           <div className="flex items-center gap-2 xl:hidden">
             <ThemeToggle />
-            <MobileNav />
+            <MobileNav services={services} />
           </div>
         </div>
       </div>

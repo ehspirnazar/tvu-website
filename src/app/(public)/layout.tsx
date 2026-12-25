@@ -1,7 +1,9 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { getPublicServices } from "@/services/public-content.service";
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const services = await getPublicServices();
   return (
     <>
       <a
@@ -10,9 +12,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       >
         رفتن به محتوای اصلی
       </a>
-      <SiteHeader />
+      <SiteHeader services={services} />
       <main id="main">{children}</main>
-      <SiteFooter />
+      <SiteFooter services={services} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { Building2, ClipboardList, GraduationCap, LayoutGrid, Users, Video } from "lucide-react";
-import type { ServiceLink } from "@/content/site";
+import type { QuickLinkIcon } from "@/models/enums";
 
 const map = {
   video: Video,
@@ -10,7 +10,7 @@ const map = {
   building: Building2,
 } as const;
 
-export function ServiceIcon({ name, className }: { name: ServiceLink["icon"]; className?: string }) {
+export function ServiceIcon({ name, className }: { name: QuickLinkIcon; className?: string }) {
   const Icon = map[name];
   return <Icon className={className} aria-hidden="true" />;
 }

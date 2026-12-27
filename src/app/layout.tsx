@@ -16,7 +16,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "دانشگاه ملی مهارت", template: "%s | دانشگاه ملی مهارت" },
+  title: { default: "دانشگاه ملی مهارت", template: "%s | خانه" },
   description: "اخبار و اطلاعیه‌ها، حوزه‌های آموزشی و مهارتی و دسترسی سریع به سامانه‌های دانشگاه ملی مهارت.",
   applicationName: "دانشگاه ملی مهارت",
   openGraph: {

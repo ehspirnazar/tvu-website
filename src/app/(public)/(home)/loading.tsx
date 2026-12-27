@@ -16,7 +16,7 @@ export default function Loading() {
             </div>
           </div>
           <div className="lg:col-span-5">
-            <Skeleton className="aspect-[5/4] w-full rounded-3xl" />
+            <Skeleton className="aspect-5/4 w-full rounded-3xl" />
           </div>
         </div>
       </div>
@@ -24,7 +24,7 @@ export default function Loading() {
         <Skeleton className="h-4 w-28" />
         <Skeleton className="h-9 w-64" />
         <div className="grid gap-6 lg:grid-cols-12">
-          <Skeleton className="aspect-[16/10] w-full rounded-2xl lg:col-span-7" />
+          <Skeleton className="aspect-16/10 w-full rounded-2xl lg:col-span-7" />
           <div className="space-y-4 lg:col-span-5">
             {Array.from({ length: 3 }).map((_, i) => (
               <Skeleton key={i} className="h-24 w-full rounded-xl" />

@@ -2,7 +2,6 @@
 
 پروژه Full-Stack با **Next.js 16 (App Router)**، **TypeScript (strict)**، **Tailwind CSS 4**، **MongoDB Community 9 (Mongoose 9)** و **Auth.js 5**؛ رابط کاربری فارسی/RTL با فونت محلی Vazirmatn.
 
-> نسخه ۱ (Prisma، Replica Set و پورت 27018) بازنشسته شده است. معماری نسخه ۲ فقط از MongoDB **standalone** روی `127.0.0.1:27017` و دیتابیس `tvu_website_v2` استفاده می‌کند. حالت `demo` اصلاً به MongoDB متصل نمی‌شود.
 
 ## امکانات
 
